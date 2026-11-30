@@ -466,15 +466,104 @@ function Hero() {
   );
 }
 
-// --------------------- Game Details (Gold) ---------------------
+// --------------------- Game Details ---------------------
+// Desktop: the interactive Prime Time explainer. Mobile: the original image + text section.
 function GameDetails() {
-  const [open, setOpen] = useState(false);
-  const YT = "https://youtu.be/2qLAo-AydUc";
+  return (
+    <>
+      <GameDetailsMobile />
+      <PrimeTimeExplainer />
+    </>
+  );
+}
+
+// Embeds /public/prime-time-explainer.html (source: CONTENT/prime-time-explainer.html).
+// It is laid out at a fixed desktop width, then scaled down so it fits the container
+// width and never takes more than one screen height (100vh).
+const EXPLAINER_W = 1200;
+const EXPLAINER_MAX_VH = 0.92; // leave a little room around it inside 100vh
+
+function PrimeTimeExplainer() {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [contentH, setContentH] = useState(800);
+  const [scale, setScale] = useState(1);
+
+  // The explainer reports its own height whenever it resizes.
+  useEffect(() => {
+    function onMessage(e: MessageEvent) {
+      if (e.source !== iframeRef.current?.contentWindow) return;
+      const data = e.data as { type?: string; height?: number } | null;
+      if (data?.type === "prime-time-explainer:height" && typeof data.height === "number" && data.height > 0) {
+        setContentH(data.height);
+      }
+    }
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  // Fit to the available width and to the viewport height.
+  useEffect(() => {
+    function fit() {
+      const w = (boxRef.current?.clientWidth ?? EXPLAINER_W + 32) - 32; // minus px-4 padding
+      const s = Math.min(1, w / EXPLAINER_W, (window.innerHeight * EXPLAINER_MAX_VH) / contentH);
+      setScale(s > 0 ? s : 1);
+    }
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (boxRef.current) ro.observe(boxRef.current);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [contentH]);
+
+  // No scrollbars inside the frame: it is always sized to the full explainer height.
+  // The explainer caps its picture at 72vh of the frame. Because the frame takes the height
+  // the explainer reports, that cap would keep growing it, so lift it (same-origin page).
+  function onLoad() {
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc) return;
+    const style = doc.createElement("style");
+    style.textContent = ".pt-svg{max-height:none!important}html,body{overflow:hidden!important}";
+    doc.head.appendChild(style);
+  }
+
+  return (
+    <section id="GameDetails" className="hidden w-full bg-white md:block">
+      <div ref={boxRef} className="mx-auto flex w-full justify-center px-4 py-[4vh]">
+        <div
+          className="relative overflow-hidden"
+          style={{ width: EXPLAINER_W * scale, height: contentH * scale }}
+        >
+          <iframe
+            ref={iframeRef}
+            src="/prime-time-explainer.html"
+            title="Prime Time Classic: interactive explainer"
+            onLoad={onLoad}
+            scrolling="no"
+            className="absolute left-0 top-0 block border-0"
+            style={{
+              width: EXPLAINER_W,
+              height: contentH,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+            }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Mobile only: the original "Maths That Makes Sense Through Play" section.
+function GameDetailsMobile() {
   const sectionRef = useRef(null);
   const isInView = useInView(sectionRef, { once: true, margin: "-100px" });
 
   return (
-    <section ref={sectionRef} id="GameDetails" className="w-full bg-white">
+    <section ref={sectionRef} id="GameDetailsMobile" className="w-full bg-white md:hidden">
       <div className="mx-auto px-4 py-14 sm:px-6 lg:max-w-[80vw] lg:px-8">
         <div className="flex flex-col items-center md:flex-row">
           <motion.div
@@ -497,7 +586,6 @@ function GameDetails() {
                     fill
                     className="object-cover"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 980px"
-                    priority
                   />
                 </div>
               </div>
@@ -551,12 +639,6 @@ function GameDetails() {
         </div>
       </div>
 
-      <VideoModal
-        open={open}
-        onClose={() => setOpen(false)}
-        youtubeUrl={YT}
-        title="Details About The Game"
-      />
     </section>
   );
 }
