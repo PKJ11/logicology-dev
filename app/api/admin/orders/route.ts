@@ -5,6 +5,7 @@ import { ObjectId } from "mongodb";
 import { verifyAdmin } from "@/app/lib/admin-auth";
 import { connectToDatabase } from "../../lib/db/models";
 import { sendEmail } from "@/lib/notifications/email";
+import { NotificationChannel, resendOrderNotification } from "@/lib/orders/fulfillment";
 import {
   INDIA_POST_TRACKING_URL,
   OrderTracking,
@@ -73,19 +74,112 @@ export async function GET(req: NextRequest) {
           totalAmount: 1,
           createdAt: 1,
           tracking: 1,
+          notifications: 1,
         },
       })
       .sort({ createdAt: -1 })
       .limit(200)
       .toArray();
 
+    // Orders fulfilled before per-order notification tracking only have yes/no flags on pending_orders.
+    const legacyIds = orders
+      .filter((o) => o.orderId && !(o.notifications?.email && o.notifications?.whatsapp))
+      .map((o) => o.orderId);
+    const legacy = new Map<string, any>();
+    if (legacyIds.length > 0) {
+      const pending = await db
+        .collection<{ _id: string }>("pending_orders")
+        .find(
+          { _id: { $in: legacyIds } },
+          { projection: { emailSent: 1, whatsappSent: 1, fulfilledAt: 1, "whatsapp.phone": 1 } }
+        )
+        .toArray();
+      pending.forEach((p: any) => legacy.set(p._id, p));
+    }
+
+    const toLegacyStatus = (sent: unknown, at: unknown, skipped = false) =>
+      typeof sent === "boolean"
+        ? { sent, skipped: skipped || undefined, at, attempts: skipped ? 0 : 1, legacy: true }
+        : undefined;
+
     return NextResponse.json({
       success: true,
-      orders: orders.map((o) => ({ ...o, _id: o._id.toString() })),
+      orders: orders.map((o) => {
+        let notifications = o.notifications;
+        const p = o.orderId ? legacy.get(o.orderId) : null;
+        if (p) {
+          // Per-channel: a channel resent since keeps its full status; the other falls back to the old flag.
+          notifications = {
+            email: toLegacyStatus(p.emailSent, p.fulfilledAt),
+            whatsapp: toLegacyStatus(
+              p.whatsappSent ?? (p.whatsapp?.phone ? undefined : false),
+              p.fulfilledAt,
+              !p.whatsapp?.phone
+            ),
+            ...o.notifications,
+          };
+        }
+        return {
+          ...o,
+          _id: o._id.toString(),
+          notifications,
+          canResend: Boolean(o.notifications || p),
+        };
+      }),
     });
   } catch (error: any) {
     console.error("Error fetching orders:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+/**
+ * POST /api/admin/orders
+ * body: { id, channel: "email" | "whatsapp" }
+ * Re-sends the order confirmation email or WhatsApp message and records the outcome.
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const admin = await verifyAdmin(req);
+    if (!admin) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id, channel } = await req.json();
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ success: false, error: "Invalid order id" }, { status: 400 });
+    }
+    if (channel !== "email" && channel !== "whatsapp") {
+      return NextResponse.json({ success: false, error: "Invalid channel" }, { status: 400 });
+    }
+
+    const { db } = await connectToDatabase();
+    const order = await db
+      .collection("orders")
+      .findOne({ _id: new ObjectId(id) }, { projection: { orderId: 1 } });
+    if (!order?.orderId) {
+      return NextResponse.json({ success: false, error: "Order not found" }, { status: 404 });
+    }
+
+    const result = await resendOrderNotification(order.orderId, channel as NotificationChannel);
+    if (!("notification" in result)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "This order has no saved confirmation to resend (placed before the new checkout).",
+        },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: result.status === "sent",
+      notification: result.notification,
+      error: result.status === "failed" ? result.notification.error : undefined,
+    });
+  } catch (error: any) {
+    console.error("Error resending order notification:", error);
+    return NextResponse.json({ success: false, error: "Unknown error" }, { status: 500 });
   }
 }
 

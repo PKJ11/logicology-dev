@@ -48,19 +48,40 @@ export async function sendBotbizTemplateMessage({
     params.set(`templateVariable-${name}-${index + 1}`, value);
   });
 
-  const res = await fetch(BOTBIZ_SEND_TEMPLATE_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: params.toString(),
-  });
+  const body = params.toString();
+  let lastError = "";
 
-  const result = await res.json().catch(() => ({}));
-  const messageId = result.id || result.message_id || result.data?.message_id || null;
-  const success = res.ok && (result.success || result.status === "success" || !!messageId);
+  // One retry, only when Botbiz could not have accepted the message: a network error/timeout or a 5xx/429.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(BOTBIZ_SEND_TEMPLATE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (err) {
+      lastError = `Network error: ${err instanceof Error ? err.message : String(err)}`;
+      continue;
+    }
 
-  return {
-    success,
-    messageId,
-    error: success ? undefined : JSON.stringify(result),
-  };
+    // Read as text first: Botbiz sometimes answers with an empty or non-JSON body, which used to be logged as "{}".
+    const raw = await res.text().catch(() => "");
+    let result: any = {};
+    try {
+      result = raw ? JSON.parse(raw) : {};
+    } catch {
+      result = {};
+    }
+
+    const messageId = result.id || result.message_id || result.data?.message_id || null;
+    const success = res.ok && (result.success || result.status === "success" || !!messageId);
+    if (success) return { success: true, messageId };
+
+    lastError = `HTTP ${res.status}: ${(raw || "(empty response)").slice(0, 300)}`;
+    if (res.status < 500 && res.status !== 429) break;
+  }
+
+  return { success: false, messageId: null, error: lastError };
 }

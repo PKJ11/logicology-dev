@@ -7,7 +7,7 @@
  * Razorpay webhook (/api/razorpay/webhook). Whichever arrives first does the work exactly once, so an
  * order is still saved and notified when the customer's browser never returns from Razorpay.
  */
-import { Collection, MongoClient } from "mongodb";
+import { Collection, MongoClient, ObjectId } from "mongodb";
 import { sendEmail } from "@/lib/notifications/email";
 import { sendWhatsAppTemplate } from "@/lib/notifications/whatsapp-service";
 import { PAYMENT_ID_PLACEHOLDER } from "./checkout-client";
@@ -31,6 +31,20 @@ export interface PendingOrderInput {
   whatsapp: { phone: string; variables: Record<string, string> } | null;
 }
 
+export type NotificationChannel = "email" | "whatsapp";
+
+/** Outcome of one channel's latest send, stored on the pending order and on the saved order record. */
+export interface NotificationStatus {
+  sent: boolean;
+  /** Not attempted because there was nothing to send to (e.g. no phone number). */
+  skipped?: boolean;
+  at: Date;
+  attempts: number;
+  error?: string;
+}
+
+export type OrderNotifications = Partial<Record<NotificationChannel, NotificationStatus>>;
+
 interface PendingOrder extends PendingOrderInput {
   _id: string; // Razorpay order id
   amount: number; // paise
@@ -41,6 +55,7 @@ interface PendingOrder extends PendingOrderInput {
   recordId?: string;
   emailSent?: boolean;
   whatsappSent?: boolean;
+  notifications?: OrderNotifications;
   fulfilledAt?: Date;
 }
 
@@ -166,36 +181,113 @@ export async function fulfillOrder(razorpayOrderId: string, paymentId: string): 
   const recordId = await saveRecord(claimed, paymentId);
   await col.updateOne({ _id: razorpayOrderId }, { $set: { recordId } });
 
-  let emailSent = false;
-  try {
-    await sendEmail({
-      to: claimed.email.to,
-      cc: claimed.email.cc,
-      subject: fillPaymentId(claimed.email.subject, paymentId),
-      html: fillPaymentId(claimed.email.html, paymentId),
-    });
-    emailSent = true;
-  } catch (err) {
-    console.error(`Order ${razorpayOrderId}: invoice email failed`, err);
-  }
-
-  let whatsappSent = false;
-  if (claimed.whatsapp?.phone) {
-    const variables: Record<string, string> = {};
-    Object.entries(claimed.whatsapp.variables).forEach(([key, value]) => {
-      variables[key] = fillPaymentId(String(value ?? ""), paymentId);
-    });
-    const result = await sendWhatsAppTemplate("ORDER_CONFIRMATION", claimed.whatsapp.phone, variables);
-    whatsappSent = result.success;
-    if (!result.success) {
-      console.error(`Order ${razorpayOrderId}: WhatsApp failed`, result.error);
-    }
-  }
+  const [email, whatsapp] = await Promise.all([
+    sendOrderEmail(claimed, paymentId),
+    sendOrderWhatsApp(claimed, paymentId),
+  ]);
+  const notifications: OrderNotifications = { email, whatsapp };
+  await saveNotifications(claimed, recordId, notifications);
 
   await col.updateOne(
     { _id: razorpayOrderId },
-    { $set: { status: "fulfilled", fulfilledAt: new Date(), emailSent, whatsappSent } }
+    { $set: { status: "fulfilled", fulfilledAt: new Date() } }
   );
 
   return { status: "fulfilled", recordId };
+}
+
+const errorMessage = (err: unknown) =>
+  (err instanceof Error ? err.message : String(err ?? "Unknown error")).slice(0, 500);
+
+async function sendOrderEmail(order: PendingOrder, paymentId: string): Promise<NotificationStatus> {
+  if (!order.email?.to?.length) {
+    return { sent: false, skipped: true, at: new Date(), attempts: 0, error: "No email address" };
+  }
+  try {
+    const attempts = await sendEmail({
+      to: order.email.to,
+      cc: order.email.cc,
+      subject: fillPaymentId(order.email.subject, paymentId),
+      html: fillPaymentId(order.email.html, paymentId),
+    });
+    return { sent: true, at: new Date(), attempts };
+  } catch (err: any) {
+    console.error(`Order ${order._id}: invoice email failed`, err);
+    return { sent: false, at: new Date(), attempts: err?.attempts ?? 1, error: errorMessage(err) };
+  }
+}
+
+async function sendOrderWhatsApp(order: PendingOrder, paymentId: string): Promise<NotificationStatus> {
+  if (!order.whatsapp?.phone) {
+    return { sent: false, skipped: true, at: new Date(), attempts: 0, error: "No phone number" };
+  }
+  const variables: Record<string, string> = {};
+  Object.entries(order.whatsapp.variables).forEach(([key, value]) => {
+    variables[key] = fillPaymentId(String(value ?? ""), paymentId);
+  });
+  const result = await sendWhatsAppTemplate("ORDER_CONFIRMATION", order.whatsapp.phone, variables);
+  if (!result.success) {
+    console.error(`Order ${order._id}: WhatsApp failed`, result.error);
+  }
+  return {
+    sent: result.success,
+    at: new Date(),
+    attempts: 1,
+    error: result.success ? undefined : (result.error || "Unknown error").slice(0, 500),
+  };
+}
+
+/** Writes notification outcomes to the pending order and to the saved order/registration record. */
+async function saveNotifications(
+  order: PendingOrder,
+  recordId: string,
+  notifications: OrderNotifications
+): Promise<void> {
+  const set: Record<string, any> = {};
+  for (const [channel, status] of Object.entries(notifications)) {
+    set[`notifications.${channel}`] = status;
+  }
+  // Legacy flags, kept for anything already reading them.
+  if (notifications.email) set.emailSent = notifications.email.sent;
+  if (notifications.whatsapp) set.whatsappSent = notifications.whatsapp.sent;
+
+  const col = await pendingOrders();
+  await col.updateOne({ _id: order._id }, { $set: set });
+
+  if (!ObjectId.isValid(recordId)) return;
+  const client = await getClient();
+  const records =
+    order.kind === "summer_camp"
+      ? client.db(SUMMER_CAMP_DB_NAME).collection("registrations")
+      : client.db(DB_NAME).collection("orders");
+  const recordSet: Record<string, any> = {};
+  for (const [channel, status] of Object.entries(notifications)) {
+    recordSet[`notifications.${channel}`] = status;
+  }
+  await records.updateOne({ _id: new ObjectId(recordId) }, { $set: recordSet });
+}
+
+export type ResendResult =
+  | { status: "sent" | "failed"; notification: NotificationStatus }
+  | { status: "not_found" | "not_paid" };
+
+/** Re-sends one channel's confirmation for an already-paid order (used from the admin orders page). */
+export async function resendOrderNotification(
+  razorpayOrderId: string,
+  channel: NotificationChannel
+): Promise<ResendResult> {
+  const col = await pendingOrders();
+  const order = await col.findOne({ _id: razorpayOrderId });
+  if (!order) return { status: "not_found" };
+  if (!order.paymentId || !order.recordId) return { status: "not_paid" };
+
+  const previousAttempts = order.notifications?.[channel]?.attempts ?? 0;
+  const result =
+    channel === "email"
+      ? await sendOrderEmail(order, order.paymentId)
+      : await sendOrderWhatsApp(order, order.paymentId);
+  const notification = { ...result, attempts: previousAttempts + result.attempts };
+
+  await saveNotifications(order, order.recordId, { [channel]: notification });
+  return { status: notification.sent ? "sent" : "failed", notification };
 }

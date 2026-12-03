@@ -10,6 +10,18 @@ import {
   normalizeConsignmentNo,
 } from "@/lib/orders/tracking";
 
+type NotificationChannel = "email" | "whatsapp";
+
+interface NotificationStatus {
+  sent: boolean;
+  skipped?: boolean;
+  at?: string;
+  attempts?: number;
+  error?: string;
+  /** From an order placed before per-order tracking: only yes/no is known. */
+  legacy?: boolean;
+}
+
 interface AdminOrder {
   _id: string;
   paymentId: string;
@@ -20,6 +32,8 @@ interface AdminOrder {
   totalAmount?: number;
   createdAt?: string;
   tracking?: OrderTracking;
+  notifications?: Partial<Record<NotificationChannel, NotificationStatus>>;
+  canResend?: boolean;
 }
 
 const STATUS_BADGE: Record<TrackingStatus, string> = {
@@ -106,6 +120,7 @@ export default function AdminOrders() {
               <th className="px-4 py-3">Items</th>
               <th className="px-4 py-3">Deliver to</th>
               <th className="px-4 py-3">Amount</th>
+              <th className="px-4 py-3">Notifications</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Consignment</th>
               <th className="px-4 py-3"></th>
@@ -114,13 +129,13 @@ export default function AdminOrders() {
           <tbody className="divide-y divide-gray-100">
             {isLoading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={9} className="px-4 py-8 text-center text-gray-500">
                   Loading orders...
                 </td>
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={9} className="px-4 py-8 text-center text-gray-500">
                   No orders found.
                 </td>
               </tr>
@@ -146,6 +161,23 @@ export default function AdminOrders() {
                       {[order.shipping?.city, order.shipping?.pin].filter(Boolean).join(" - ")}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">₹{order.totalAmount ?? "-"}</td>
+                    <td className="px-4 py-3">
+                      <NotificationCell
+                        order={order}
+                        onUpdated={(channel, notification) =>
+                          setOrders((prev) =>
+                            prev.map((o) =>
+                              o._id === order._id
+                                ? {
+                                    ...o,
+                                    notifications: { ...o.notifications, [channel]: notification },
+                                  }
+                                : o
+                            )
+                          )
+                        }
+                      />
+                    </td>
                     <td className="px-4 py-3">
                       <span
                         className={`whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${STATUS_BADGE[status]}`}
@@ -187,6 +219,89 @@ export default function AdminOrders() {
           }}
         />
       )}
+    </div>
+  );
+}
+
+const CHANNEL_LABELS: Record<NotificationChannel, string> = { email: "Email", whatsapp: "WhatsApp" };
+
+function NotificationCell({
+  order,
+  onUpdated,
+}: {
+  order: AdminOrder;
+  onUpdated: (channel: NotificationChannel, notification: NotificationStatus) => void;
+}) {
+  const [sending, setSending] = useState<NotificationChannel | null>(null);
+  const [error, setError] = useState("");
+
+  const resend = async (channel: NotificationChannel) => {
+    setSending(channel);
+    setError("");
+    try {
+      const token = localStorage.getItem("adminToken");
+      const res = await fetch("/api/admin/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id: order._id, channel }),
+      });
+      const data = await res.json();
+      if (data.notification) onUpdated(channel, data.notification);
+      if (!data.success) setError(data.error || "Resend failed");
+    } catch {
+      setError("Network error");
+    } finally {
+      setSending(null);
+    }
+  };
+
+  return (
+    <div className="space-y-1">
+      {(["email", "whatsapp"] as NotificationChannel[]).map((channel) => {
+        const n = order.notifications?.[channel];
+        const label = CHANNEL_LABELS[channel];
+        let badge = "bg-gray-100 text-gray-500";
+        let text = `${label}: unknown`;
+        if (n?.sent) {
+          badge = "bg-green-100 text-green-700";
+          text = `${label} ✓`;
+        } else if (n?.skipped) {
+          text = `${label}: none`;
+        } else if (n) {
+          badge = "bg-red-100 text-red-700";
+          text = `${label} ✗`;
+        }
+
+        const details = [
+          n?.at ? new Date(n.at).toLocaleString("en-IN") : "",
+          n?.attempts ? `${n.attempts} attempt(s)` : "",
+          n?.error || (n?.legacy && !n.sent ? "No error details (older order)" : ""),
+          !n ? "No record of this notification" : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        return (
+          <div key={channel} className="flex items-center gap-2 whitespace-nowrap">
+            <span
+              title={details}
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badge}`}
+            >
+              {text}
+            </span>
+            {order.canResend && !n?.sent && !n?.skipped && (
+              <button
+                onClick={() => resend(channel)}
+                disabled={sending !== null}
+                className="text-xs font-semibold text-orange-600 hover:underline disabled:opacity-50"
+              >
+                {sending === channel ? "Sending..." : "Resend"}
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {error && <p className="max-w-[220px] text-xs text-red-600">{error}</p>}
     </div>
   );
 }

@@ -15,8 +15,14 @@ export interface EmailMessage {
   pdfUrl?: string;
 }
 
-export async function sendEmail({ to, subject, html, cc, pdfUrl }: EmailMessage): Promise<void> {
-  const transporter = nodemailer.createTransport({
+/** SMTP errors worth retrying: the connection dropped or timed out, not a bad login or address. */
+const RETRYABLE_SMTP_CODES = new Set(["ECONNECTION", "ETIMEDOUT", "ESOCKET", "EDNS", "ECONNRESET"]);
+const MAX_ATTEMPTS = 3;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function createTransporter() {
+  return nodemailer.createTransport({
     host: "smtp.hostinger.com", // Hostinger SMTP server
     port: 465, // SSL port
     secure: true, // Use SSL
@@ -24,8 +30,17 @@ export async function sendEmail({ to, subject, html, cc, pdfUrl }: EmailMessage)
       user: HOSTINGER_EMAIL,
       pass: HOSTINGER_PASSWORD,
     },
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 30_000,
   });
+}
 
+/**
+ * Sends one email. Hostinger sometimes drops the connection ("Connection closed unexpectedly"),
+ * so connection-level failures are retried on a fresh connection. Returns the number of attempts used.
+ */
+export async function sendEmail({ to, subject, html, cc, pdfUrl }: EmailMessage): Promise<number> {
   const mailOptions: any = {
     from: HOSTINGER_EMAIL,
     to,
@@ -46,8 +61,21 @@ export async function sendEmail({ to, subject, html, cc, pdfUrl }: EmailMessage)
     ];
   }
 
-  // Verify connection configuration
-  await transporter.verify();
-
-  await transporter.sendMail(mailOptions);
+  for (let attempt = 1; ; attempt++) {
+    const transporter = createTransporter();
+    try {
+      await transporter.sendMail(mailOptions);
+      return attempt;
+    } catch (err: any) {
+      const retryable = RETRYABLE_SMTP_CODES.has(err?.code);
+      if (!retryable || attempt >= MAX_ATTEMPTS) {
+        if (err && typeof err === "object") err.attempts = attempt;
+        throw err;
+      }
+      console.warn(`Email attempt ${attempt} failed (${err.code}), retrying`);
+      await sleep(1000 * attempt);
+    } finally {
+      transporter.close();
+    }
+  }
 }
