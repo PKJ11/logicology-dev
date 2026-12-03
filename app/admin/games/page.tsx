@@ -77,11 +77,11 @@ export default function AdminGames() {
   const getGameIcon = (type: string) => {
     switch (type) {
       case "wordwall":
-        return "🧩";
+        return "Wordwall";
       case "game":
-        return "🎮";
+        return "Game";
       default:
-        return "🎲";
+        return "Game";
     }
   };
 
@@ -89,8 +89,8 @@ export default function AdminGames() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading games...</p>
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+          <p className="mt-4 text-slate-600">Loading games...</p>
         </div>
       </div>
     );
@@ -101,14 +101,14 @@ export default function AdminGames() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">🎮 Interactive Games</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl font-semibold text-slate-900">Interactive Games</h1>
+          <p className="mt-2 text-slate-600">
             Total {filteredGames.length} game{filteredGames.length !== 1 ? "s" : ""}
           </p>
         </div>
         <Link
           href="/admin/content/upload?type=game"
-          className="flex items-center space-x-2 rounded-xl bg-gradient-to-r from-green-500 to-green-600 px-4 py-2 text-white shadow-lg transition-all hover:scale-105"
+          className="flex items-center space-x-2 rounded-md bg-green-600 px-4 py-2 text-white shadow-sm transition-all"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -123,21 +123,21 @@ export default function AdminGames() {
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl bg-white p-6 shadow-xl">
+      <div className="rounded-lg bg-white p-6 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <input
             type="text"
             placeholder="Search games..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-green-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-green-500 focus:outline-none"
           />
           <select
             value={selectedTier}
             onChange={(e) =>
               setSelectedTier(e.target.value === "all" ? "all" : Number(e.target.value))
             }
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-green-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-green-500 focus:outline-none"
           >
             <option value="all">All Tiers</option>
             {tiers.map((tier) => (
@@ -149,11 +149,11 @@ export default function AdminGames() {
           <select
             value={selectedGameType}
             onChange={(e) => setSelectedGameType(e.target.value)}
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-green-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-green-500 focus:outline-none"
           >
             <option value="all">All Types</option>
-            <option value="game">🎮 Custom Games</option>
-            <option value="wordwall">🧩 Wordwall</option>
+            <option value="game">Custom Games</option>
+            <option value="wordwall">Wordwall</option>
           </select>
           <button
             onClick={() => {
@@ -161,7 +161,7 @@ export default function AdminGames() {
               setSelectedGameType("all");
               setSearchQuery("");
             }}
-            className="rounded-xl border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+            className="rounded-md border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-50"
           >
             Clear Filters
           </button>
@@ -173,10 +173,10 @@ export default function AdminGames() {
         {filteredGames.map((game) => (
           <div
             key={game._id}
-            className="group overflow-hidden rounded-2xl bg-white shadow-xl transition-all hover:shadow-2xl"
+            className="group overflow-hidden rounded-lg bg-white shadow-sm transition-all"
           >
             {/* Game Preview */}
-            <div className="relative h-48 bg-gradient-to-br from-green-100 to-blue-100">
+            <div className="relative h-48 bg-green-100">
               {game.type === "wordwall" && game.embedCode ? (
                 <iframe
                   src={game.embedCode}
@@ -185,7 +185,7 @@ export default function AdminGames() {
                 />
               ) : (
                 <div className="flex h-full items-center justify-center">
-                  <span className="transform text-7xl transition-transform group-hover:scale-110">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     {getGameIcon(game.type)}
                   </span>
                 </div>
@@ -193,7 +193,7 @@ export default function AdminGames() {
               {/* Type Badge */}
               <div className="absolute left-3 top-3">
                 <span className="rounded-full bg-white px-3 py-1 text-xs font-medium shadow-md">
-                  {getGameIcon(game.type)} {game.type}
+                  {game.type}
                 </span>
               </div>
               {/* Tier Badge */}
@@ -201,12 +201,12 @@ export default function AdminGames() {
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
                     game.tierId === 1
-                      ? "bg-gray-500"
+                      ? "bg-slate-500"
                       : game.tierId === 2
                         ? "bg-blue-500"
                         : game.tierId === 3
-                          ? "bg-purple-500"
-                          : "bg-orange-500"
+                          ? "bg-indigo-500"
+                          : "bg-indigo-500"
                   }`}
                 >
                   {tiers.find((t) => t.id === game.tierId)?.name || `Tier ${game.tierId}`}
@@ -224,8 +224,8 @@ export default function AdminGames() {
 
             {/* Content */}
             <div className="p-6">
-              <h3 className="mb-2 text-xl font-bold text-gray-900">{game.title}</h3>
-              <p className="mb-4 line-clamp-2 text-sm text-gray-600">{game.description}</p>
+              <h3 className="mb-2 text-xl font-bold text-slate-900">{game.title}</h3>
+              <p className="mb-4 line-clamp-2 text-sm text-slate-600">{game.description}</p>
 
               {/* Stats */}
 
@@ -236,20 +236,20 @@ export default function AdminGames() {
                     href={game.embedCode}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 rounded-xl bg-green-500 py-2 text-center text-sm font-medium text-white hover:bg-green-600"
+                    className="flex-1 rounded-md bg-green-500 py-2 text-center text-sm font-medium text-white hover:bg-green-600"
                   >
-                    🎮 Play
+                    Play
                   </a>
                 ) : (
-                  <button className="flex-1 rounded-xl bg-green-500 py-2 text-sm font-medium text-white hover:bg-green-600">
-                    🎮 Play
+                  <button className="flex-1 rounded-md bg-green-500 py-2 text-sm font-medium text-white hover:bg-green-600">
+                    Play
                   </button>
                 )}
                 <Link
                   href={`/admin/content/edit/${game._id}`}
-                  className="flex-1 rounded-xl bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
+                  className="flex-1 rounded-md bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
                 >
-                  ✏️ Edit
+                  Edit
                 </Link>
               </div>
             </div>

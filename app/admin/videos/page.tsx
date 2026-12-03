@@ -93,13 +93,13 @@ export default function AdminVideos() {
   const getPlatformIcon = (platform: string) => {
     switch (platform) {
       case "youtube":
-        return "📺";
+        return "YouTube";
       case "vimeo":
-        return "🎥";
+        return "Vimeo";
       case "mindstamp":
-        return "🎬";
+        return "Mindstamp";
       default:
-        return "📹";
+        return "Video";
     }
   };
 
@@ -114,8 +114,8 @@ export default function AdminVideos() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading videos...</p>
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+          <p className="mt-4 text-slate-600">Loading videos...</p>
         </div>
       </div>
     );
@@ -126,14 +126,14 @@ export default function AdminVideos() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">🎥 Video Lessons</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl font-semibold text-slate-900">Video Lessons</h1>
+          <p className="mt-2 text-slate-600">
             Total {filteredVideos.length} video{filteredVideos.length !== 1 ? "s" : ""}
           </p>
         </div>
         <Link
           href="/admin/content/upload?type=mindstamp"
-          className="flex items-center space-x-2 rounded-xl bg-gradient-to-r from-purple-500 to-purple-600 px-4 py-2 text-white shadow-lg transition-all hover:scale-105"
+          className="flex items-center space-x-2 rounded-md bg-indigo-600 px-4 py-2 text-white shadow-sm transition-all"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -148,21 +148,21 @@ export default function AdminVideos() {
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl bg-white p-6 shadow-xl">
+      <div className="rounded-lg bg-white p-6 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <input
             type="text"
             placeholder="Search videos..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-purple-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
           />
           <select
             value={selectedTier}
             onChange={(e) =>
               setSelectedTier(e.target.value === "all" ? "all" : Number(e.target.value))
             }
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-purple-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
           >
             <option value="all">All Tiers</option>
             {tiers.map((tier) => (
@@ -174,12 +174,12 @@ export default function AdminVideos() {
           <select
             value={selectedPlatform}
             onChange={(e) => setSelectedPlatform(e.target.value)}
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-purple-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
           >
             <option value="all">All Platforms</option>
-            <option value="youtube">📺 YouTube</option>
-            <option value="vimeo">🎥 Vimeo</option>
-            <option value="mindstamp">🎬 Mindstamp</option>
+            <option value="youtube">YouTube</option>
+            <option value="vimeo">Vimeo</option>
+            <option value="mindstamp">Mindstamp</option>
           </select>
           <button
             onClick={() => {
@@ -187,7 +187,7 @@ export default function AdminVideos() {
               setSelectedPlatform("all");
               setSearchQuery("");
             }}
-            className="rounded-xl border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+            className="rounded-md border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-50"
           >
             Clear Filters
           </button>
@@ -206,7 +206,7 @@ export default function AdminVideos() {
           return (
             <div
               key={video._id}
-              className="overflow-hidden rounded-2xl bg-white shadow-xl transition-all hover:shadow-2xl"
+              className="overflow-hidden rounded-lg bg-white shadow-sm transition-all"
             >
               {/* Thumbnail */}
               <div
@@ -216,8 +216,8 @@ export default function AdminVideos() {
                 {thumbnail ? (
                   <img src={thumbnail} alt={video.title} className="h-full w-full object-cover" />
                 ) : (
-                  <div className="flex h-full items-center justify-center bg-gradient-to-br from-purple-100 to-pink-100">
-                    <span className="text-6xl">{getPlatformIcon(platform)}</span>
+                  <div className="flex h-full items-center justify-center bg-indigo-100">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">{getPlatformIcon(platform)}</span>
                   </div>
                 )}
                 {/* Play Button Overlay */}
@@ -231,7 +231,7 @@ export default function AdminVideos() {
                 {/* Platform Badge */}
                 <div className="absolute left-3 top-3">
                   <span className="rounded-full bg-black bg-opacity-70 px-3 py-1 text-xs text-white">
-                    {getPlatformIcon(platform)} {platform}
+                    {getPlatformIcon(platform)}
                   </span>
                 </div>
                 {/* Tier Badge */}
@@ -239,12 +239,12 @@ export default function AdminVideos() {
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
                       video.tierId === 1
-                        ? "bg-gray-500"
+                        ? "bg-slate-500"
                         : video.tierId === 2
                           ? "bg-blue-500"
                           : video.tierId === 3
-                            ? "bg-purple-500"
-                            : "bg-orange-500"
+                            ? "bg-indigo-500"
+                            : "bg-indigo-500"
                     }`}
                   >
                     {tiers.find((t) => t.id === video.tierId)?.name || `Tier ${video.tierId}`}
@@ -254,29 +254,29 @@ export default function AdminVideos() {
 
               {/* Content */}
               <div className="p-6">
-                <h3 className="mb-2 text-xl font-bold text-gray-900">{video.title}</h3>
-                <p className="mb-4 line-clamp-2 text-sm text-gray-600">{video.description}</p>
+                <h3 className="mb-2 text-xl font-bold text-slate-900">{video.title}</h3>
+                <p className="mb-4 line-clamp-2 text-sm text-slate-600">{video.description}</p>
 
                 {/* Metadata */}
-                {/* <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
-                  <span>⏱️ {video.duration || '5:30'}</span>
+                {/* <div className="flex items-center gap-2 text-sm text-slate-500 mb-4">
+                  <span>⏱ {video.duration || '5:30'}</span>
                   <span>•</span>
-                  <span>👁️ {video.views || '0'} views</span>
+                  <span>{video.views || '0'} views</span>
                 </div> */}
 
                 {/* Actions */}
                 <div className="flex gap-2">
                   <button
                     onClick={() => setPlayingVideo(video._id!)}
-                    className="flex-1 rounded-xl bg-purple-500 py-2 text-sm font-medium text-white hover:bg-purple-600"
+                    className="flex-1 rounded-md bg-indigo-500 py-2 text-sm font-medium text-white hover:bg-indigo-600"
                   >
                     ▶ Play
                   </button>
                   <Link
                     href={`/admin/content/edit/${video._id}`}
-                    className="flex-1 rounded-xl bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
+                    className="flex-1 rounded-md bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
                   >
-                    ✏️ Edit
+                    Edit
                   </Link>
                 </div>
               </div>
@@ -291,7 +291,7 @@ export default function AdminVideos() {
           <div className="relative w-full max-w-5xl">
             <button
               onClick={() => setPlayingVideo(null)}
-              className="absolute -top-12 right-0 text-white hover:text-gray-300"
+              className="absolute -top-12 right-0 text-white hover:text-slate-300"
             >
               Close ✕
             </button>

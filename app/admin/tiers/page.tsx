@@ -35,49 +35,49 @@ export default function TierManagement() {
   // Color options for tiers
   const colorOptions = [
     {
-      value: "from-gray-500 to-gray-600",
+      value: "from-slate-500 to-slate-600",
       label: "Gray",
-      class: "bg-gradient-to-r from-gray-500 to-gray-600",
+      class: "bg-slate-600",
     },
     {
       value: "from-blue-500 to-blue-600",
       label: "Blue",
-      class: "bg-gradient-to-r from-blue-500 to-blue-600",
+      class: "bg-blue-600",
     },
     {
       value: "from-green-500 to-green-600",
       label: "Green",
-      class: "bg-gradient-to-r from-green-500 to-green-600",
+      class: "bg-green-600",
     },
     {
-      value: "from-purple-500 to-purple-600",
+      value: "from-indigo-500 to-indigo-600",
       label: "Purple",
-      class: "bg-gradient-to-r from-purple-500 to-purple-600",
+      class: "bg-indigo-600",
     },
     {
-      value: "from-orange-500 to-orange-600",
+      value: "from-indigo-500 to-indigo-600",
       label: "Orange",
-      class: "bg-gradient-to-r from-orange-500 to-orange-600",
+      class: "bg-indigo-600",
     },
     {
-      value: "from-pink-500 to-pink-600",
+      value: "from-slate-500 to-slate-600",
       label: "Pink",
-      class: "bg-gradient-to-r from-pink-500 to-pink-600",
+      class: "bg-slate-600",
     },
     {
       value: "from-red-500 to-red-600",
       label: "Red",
-      class: "bg-gradient-to-r from-red-500 to-red-600",
+      class: "bg-red-600",
     },
     {
       value: "from-yellow-500 to-yellow-600",
       label: "Yellow",
-      class: "bg-gradient-to-r from-yellow-500 to-yellow-600",
+      class: "bg-yellow-600",
     },
     {
       value: "from-indigo-500 to-indigo-600",
       label: "Indigo",
-      class: "bg-gradient-to-r from-indigo-500 to-indigo-600",
+      class: "bg-indigo-600",
     },
   ];
 
@@ -222,8 +222,8 @@ export default function TierManagement() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading tiers...</p>
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+          <p className="mt-4 text-slate-600">Loading tiers...</p>
         </div>
       </div>
     );
@@ -234,12 +234,12 @@ export default function TierManagement() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Tier Management</h1>
-          <p className="mt-2 text-gray-600">Manage subscription tiers, pricing, and features</p>
+          <h1 className="text-2xl font-semibold text-slate-900">Tier Management</h1>
+          <p className="mt-2 text-slate-600">Manage subscription tiers, pricing, and features</p>
         </div>
         <button
           onClick={handleAdd}
-          className="flex items-center space-x-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-white shadow-lg shadow-orange-200 transition-all hover:scale-[1.02]"
+          className="flex items-center space-x-2 rounded-md bg-indigo-600 px-4 py-2 text-white shadow-sm transition-all"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -255,7 +255,7 @@ export default function TierManagement() {
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-red-700">
           <div className="flex items-center space-x-2">
             <svg
               className="h-5 w-5 flex-shrink-0"
@@ -280,7 +280,7 @@ export default function TierManagement() {
         {tiers.map((tier) => (
           <div
             key={tier.id}
-            className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${tier.color} p-6 text-white shadow-xl transition-all hover:scale-[1.02] hover:shadow-2xl`}
+            className={`relative overflow-hidden rounded-lg bg-gradient-to-br ${tier.color} p-6 text-white shadow-sm transition-all`}
           >
             {/* Background Pattern */}
             <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10"></div>
@@ -369,9 +369,9 @@ export default function TierManagement() {
       {/* Edit/Add Modal */}
       {(isEditModalOpen || isAddModalOpen) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-xl font-bold text-gray-900">
+              <h3 className="text-xl font-bold text-slate-900">
                 {editingTier ? "Edit Tier" : "Add New Tier"}
               </h3>
               <button
@@ -379,7 +379,7 @@ export default function TierManagement() {
                   setIsEditModalOpen(false);
                   setIsAddModalOpen(false);
                 }}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-slate-400 hover:text-slate-600"
               >
                 <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -401,14 +401,14 @@ export default function TierManagement() {
             >
               {/* Name */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-slate-700">
                   Tier Name <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                  className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                   placeholder="e.g., Premium, Pro, Ultimate"
                   required
                 />
@@ -416,7 +416,7 @@ export default function TierManagement() {
 
               {/* Price */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-slate-700">
                   Price (₹) <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -425,23 +425,23 @@ export default function TierManagement() {
                   onChange={(e) =>
                     setFormData({ ...formData, price: parseInt(e.target.value) || 0 })
                   }
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                  className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                   placeholder="0 for free tier"
                   min="0"
                   required
                 />
-                <p className="mt-1 text-xs text-gray-500">Set 0 for free tier</p>
+                <p className="mt-1 text-xs text-slate-500">Set 0 for free tier</p>
               </div>
 
               {/* Description */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-slate-700">
                   Description <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                  className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                   rows={2}
                   placeholder="Brief description of this tier"
                   required
@@ -450,23 +450,23 @@ export default function TierManagement() {
 
               {/* Features */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-slate-700">
                   Features <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={featuresText}
                   onChange={(e) => setFeaturesText(e.target.value)}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                  className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                   rows={6}
                   placeholder="Enter each feature on a new line&#10;✓ Feature 1&#10;✓ Feature 2&#10;✓ Feature 3"
                   required
                 />
-                <p className="mt-1 text-xs text-gray-500">Enter each feature on a new line</p>
+                <p className="mt-1 text-xs text-slate-500">Enter each feature on a new line</p>
               </div>
 
               {/* Color */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Tier Color</label>
+                <label className="mb-2 block text-sm font-medium text-slate-700">Tier Color</label>
                 <div className="grid grid-cols-3 gap-2">
                   {colorOptions.map((color) => (
                     <button
@@ -475,8 +475,8 @@ export default function TierManagement() {
                       onClick={() => setFormData({ ...formData, color: color.value })}
                       className={`h-10 rounded-lg transition-all ${
                         formData.color === color.value
-                          ? "scale-105 ring-2 ring-orange-500 ring-offset-2"
-                          : "hover:scale-105"
+                          ? "scale-105 ring-2 ring-indigo-500 ring-offset-2"
+                          : ""
                       } ${color.class}`}
                       title={color.label}
                     />
@@ -485,9 +485,9 @@ export default function TierManagement() {
               </div>
 
               {/* Preview */}
-              <div className="rounded-xl bg-gray-50 p-4">
-                <h4 className="mb-2 text-sm font-medium text-gray-700">Preview</h4>
-                <div className={`rounded-xl bg-gradient-to-br ${formData.color} p-4 text-white`}>
+              <div className="rounded-md bg-slate-50 p-4">
+                <h4 className="mb-2 text-sm font-medium text-slate-700">Preview</h4>
+                <div className={`rounded-md bg-gradient-to-br ${formData.color} p-4 text-white`}>
                   <div className="mb-2 flex items-center justify-between">
                     <span className="font-bold">{formData.name || "Tier Name"}</span>
                     <span className="text-sm opacity-80">
@@ -517,14 +517,14 @@ export default function TierManagement() {
                     setIsEditModalOpen(false);
                     setIsAddModalOpen(false);
                   }}
-                  className="flex-1 rounded-xl border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+                  className="flex-1 rounded-md border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 rounded-xl bg-orange-500 px-4 py-2 text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-md bg-indigo-500 px-4 py-2 text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isSaving ? (
                     <span className="flex items-center justify-center space-x-2">

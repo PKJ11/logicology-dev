@@ -121,8 +121,8 @@ export default function ContentManagement() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading content...</p>
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+          <p className="mt-4 text-slate-600">Loading content...</p>
         </div>
       </div>
     );
@@ -132,12 +132,11 @@ export default function ContentManagement() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto mb-4 text-6xl text-red-500">⚠️</div>
-          <h3 className="mb-2 text-xl font-bold text-gray-900">Error Loading Content</h3>
-          <p className="mb-4 text-gray-600">{error}</p>
+          <h3 className="mb-2 text-xl font-bold text-slate-900">Error Loading Content</h3>
+          <p className="mb-4 text-slate-600">{error}</p>
           <button
             onClick={fetchContent}
-            className="rounded-xl bg-orange-500 px-6 py-2 text-white hover:bg-orange-600"
+            className="rounded-md bg-indigo-500 px-6 py-2 text-white hover:bg-indigo-600"
           >
             Try Again
           </button>
@@ -151,15 +150,15 @@ export default function ContentManagement() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Content Management</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl font-semibold text-slate-900">Content Management</h1>
+          <p className="mt-2 text-slate-600">
             Total {filteredItems.length} {filteredItems.length === 1 ? "item" : "items"}
             {items.length !== filteredItems.length && ` (filtered from ${items.length})`}
           </p>
         </div>
         <Link
           href="/admin/content/upload"
-          className="flex items-center space-x-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-white shadow-lg shadow-orange-200 transition-all hover:scale-[1.02]"
+          className="flex items-center space-x-2 rounded-md bg-indigo-600 px-4 py-2 text-white shadow-sm transition-all"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -174,26 +173,26 @@ export default function ContentManagement() {
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl bg-white p-6 shadow-xl">
+      <div className="rounded-lg bg-white p-6 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">Search</label>
+            <label className="mb-2 block text-sm font-medium text-slate-700">Search</label>
             <input
               type="text"
               placeholder="Search by title, description..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
             />
           </div>
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">Filter by Tier</label>
+            <label className="mb-2 block text-sm font-medium text-slate-700">Filter by Tier</label>
             <select
               value={selectedTier}
               onChange={(e) =>
                 setSelectedTier(e.target.value === "all" ? "all" : Number(e.target.value))
               }
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
             >
               <option value="all">All Tiers</option>
               {tiers.map((tier) => (
@@ -204,19 +203,19 @@ export default function ContentManagement() {
             </select>
           </div>
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">Filter by Type</label>
+            <label className="mb-2 block text-sm font-medium text-slate-700">Filter by Type</label>
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
             >
               <option value="all">All Types</option>
-              <option value="worksheet">📄 Worksheets</option>
-              <option value="wordwall">🧩 Wordwall</option>
-              <option value="game">🎮 Games</option>
-              <option value="mindstamp">🎥 Mindstamp Videos</option>
-              <option value="assessment">📝 Assessments</option>
-              <option value="external_link">🔗 External Links</option>
+              <option value="worksheet">Worksheets</option>
+              <option value="wordwall">Wordwall</option>
+              <option value="game">Games</option>
+              <option value="mindstamp">Mindstamp Videos</option>
+              <option value="assessment">Assessments</option>
+              <option value="external_link">External Links</option>
             </select>
           </div>
           <div className="flex items-end">
@@ -226,7 +225,7 @@ export default function ContentManagement() {
                 setSelectedType("all");
                 setSearchQuery("");
               }}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 text-slate-700 transition-colors hover:bg-slate-50"
             >
               Clear Filters
             </button>
@@ -236,10 +235,9 @@ export default function ContentManagement() {
 
       {/* Content Grid */}
       {filteredItems.length === 0 ? (
-        <div className="rounded-2xl bg-white p-12 text-center shadow-xl">
-          <div className="mx-auto mb-4 text-6xl text-gray-400">📭</div>
-          <h3 className="mb-2 text-xl font-bold text-gray-900">No Content Found</h3>
-          <p className="mb-6 text-gray-600">
+        <div className="rounded-lg bg-white p-12 text-center shadow-sm">
+          <h3 className="mb-2 text-xl font-bold text-slate-900">No Content Found</h3>
+          <p className="mb-6 text-slate-600">
             {items.length === 0
               ? "Get started by uploading your first content item."
               : "No items match your current filters."}
@@ -247,7 +245,7 @@ export default function ContentManagement() {
           {items.length === 0 ? (
             <Link
               href="/admin/content/upload"
-              className="inline-flex items-center space-x-2 rounded-xl bg-orange-500 px-6 py-3 text-white hover:bg-orange-600"
+              className="inline-flex items-center space-x-2 rounded-md bg-indigo-500 px-6 py-3 text-white hover:bg-indigo-600"
             >
               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -266,7 +264,7 @@ export default function ContentManagement() {
                 setSelectedType("all");
                 setSearchQuery("");
               }}
-              className="rounded-xl bg-gray-100 px-6 py-2 text-gray-700 hover:bg-gray-200"
+              className="rounded-md bg-slate-100 px-6 py-2 text-slate-700 hover:bg-slate-200"
             >
               Clear Filters
             </button>
@@ -298,19 +296,19 @@ function ContentCard({
   const typeColors = {
     worksheet: "bg-green-100 text-green-800 border-green-200",
     wordwall: "bg-blue-100 text-blue-800 border-blue-200",
-    game: "bg-purple-100 text-purple-800 border-purple-200",
+    game: "bg-indigo-100 text-indigo-800 border-indigo-200",
     mindstamp: "bg-red-100 text-red-800 border-red-200",
-    assessment: "bg-orange-100 text-orange-800 border-orange-200",
-    external_link: "bg-gray-100 text-gray-800 border-gray-200",
+    assessment: "bg-indigo-100 text-indigo-800 border-indigo-200",
+    external_link: "bg-slate-100 text-slate-800 border-slate-200",
   };
 
   const typeIcons = {
-    worksheet: "📄",
-    wordwall: "🧩",
-    game: "🎮",
-    mindstamp: "🎥",
-    assessment: "📝",
-    external_link: "🔗",
+    worksheet: "Worksheet",
+    wordwall: "Wordwall",
+    game: "Game",
+    mindstamp: "Video",
+    assessment: "Assessment",
+    external_link: "Link",
   };
 
   // Get tier details
@@ -318,12 +316,12 @@ function ContentCard({
   const tierColor =
     tierDetails?.color ||
     (item.tierId === 1
-      ? "bg-gray-500"
+      ? "bg-slate-500"
       : item.tierId === 2
         ? "bg-blue-500"
         : item.tierId === 3
-          ? "bg-purple-500"
-          : "bg-orange-500");
+          ? "bg-indigo-500"
+          : "bg-indigo-500");
 
   const handleDelete = async () => {
     if (!confirm("Are you sure you want to delete this content?")) return;
@@ -366,7 +364,7 @@ function ContentCard({
     return (
       <div className="mt-4 rounded-lg bg-blue-50 p-4">
         <h4 className="mb-2 text-sm font-semibold text-blue-800">Wordwall Preview:</h4>
-        <div className="aspect-video h-[200px] overflow-hidden rounded-xl bg-white">
+        <div className="aspect-video h-[200px] overflow-hidden rounded-md bg-white">
           <iframe
             className="h-full w-full"
             src={item.embedCode}
@@ -383,7 +381,7 @@ function ContentCard({
   };
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl bg-white p-6 shadow-xl transition-all hover:scale-[1.02] hover:shadow-2xl">
+    <div className="group relative overflow-hidden rounded-lg bg-white p-6 shadow-sm transition-all">
       {/* Tier Badge */}
       <div
         className={`absolute -right-12 top-6 rotate-45 px-12 py-1 text-xs font-semibold text-white ${tierColor}`}
@@ -392,7 +390,7 @@ function ContentCard({
       </div>
 
       {/* Thumbnail - Show Wordwall preview if available */}
-      <div className="mb-4 h-40 w-full overflow-hidden rounded-xl bg-gray-100">
+      <div className="mb-4 h-40 w-full overflow-hidden rounded-md bg-slate-100">
         {item.type === "wordwall" && item.embedCode ? (
           <iframe
             src={item.embedCode}
@@ -405,10 +403,10 @@ function ContentCard({
           <img
             src={item.thumbnail}
             alt={item.title}
-            className="h-full w-full object-cover transition-transform group-hover:scale-110"
+            className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-4xl text-gray-400">
+          <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wider text-slate-400">
             {typeIcons[item.type]}
           </div>
         )}
@@ -417,7 +415,7 @@ function ContentCard({
       {/* Content */}
       <div className="space-y-3">
         <div className="flex items-start justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">{item.title}</h3>
+          <h3 className="text-lg font-semibold text-slate-900">{item.title}</h3>
           <span
             className={`rounded-full border px-2 py-1 text-xs font-medium ${typeColors[item.type]}`}
           >
@@ -425,19 +423,19 @@ function ContentCard({
           </span>
         </div>
 
-        <p className="line-clamp-2 text-sm text-gray-600">{item.description}</p>
+        <p className="line-clamp-2 text-sm text-slate-600">{item.description}</p>
 
         <div className="flex items-center space-x-2 text-xs">
-          <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-600">{item.category}</span>
+          <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-600">{item.category}</span>
           {item.fileCount !== undefined && item.fileCount > 0 && (
-            <span className="text-gray-500">{item.fileCount} file(s)</span>
+            <span className="text-slate-500">{item.fileCount} file(s)</span>
           )}
         </div>
 
         {/* Display Wordwall header if present */}
         {item.type === "wordwall" && item.wordwallHeader && (
           <div className="mt-2 text-xs font-medium text-blue-600">
-            🧩 Header: {item.wordwallHeader}
+            Header: {item.wordwallHeader}
           </div>
         )}
 
@@ -447,11 +445,10 @@ function ContentCard({
           item.files.length > 0 &&
           item.type !== "wordwall" && (
             <div className="mt-2 space-y-1">
-              <p className="text-xs font-medium text-gray-500">Files:</p>
+              <p className="text-xs font-medium text-slate-500">Files:</p>
               {item.files.map((file: UploadedFile, index: number) => (
                 <div key={index} className="flex items-center space-x-1 text-xs">
-                  <span className="text-blue-500">🔗</span>
-                  <a
+                                    <a
                     href={file.url}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -468,8 +465,7 @@ function ContentCard({
         {/* Display external link if present */}
         {item.externalLink && (
           <div className="mt-2 flex items-center space-x-1 text-xs">
-            <span className="text-blue-500">🔗</span>
-            <a
+                        <a
               href={item.externalLink}
               target="_blank"
               rel="noopener noreferrer"
@@ -482,8 +478,7 @@ function ContentCard({
 
         {/* Display embed code indicator for Mindstamp */}
         {item.embedCode && item.type === "mindstamp" && (
-          <div className="mt-2 flex items-center space-x-1 text-xs text-purple-600">
-            <span>🎥</span>
+          <div className="mt-2 flex items-center space-x-1 text-xs text-indigo-600">
             <span>Interactive Video</span>
           </div>
         )}
@@ -495,20 +490,20 @@ function ContentCard({
               onClick={() => window.open(item.embedCode, "_blank")}
               className="rounded-full bg-blue-100 px-3 py-1 text-xs text-blue-700 transition-colors hover:bg-blue-200"
             >
-              🧩 Open Wordwall Game
+              Open Wordwall Game
             </button>
           </div>
         )}
 
         {/* Metadata */}
-        <div className="mt-2 flex items-center justify-between text-xs text-gray-400">
+        <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
           <span>ID: {getDisplayId()}</span>
           {item.createdAt && <span>{new Date(item.createdAt).toLocaleDateString()}</span>}
         </div>
 
         {/* Actions */}
         <div className="flex space-x-2 pt-4">
-          <button className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50">
+          <button className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">
             Edit
           </button>
           <button
@@ -521,13 +516,13 @@ function ContentCard({
                 window.open(item.externalLink, "_blank");
               }
             }}
-            className="flex-1 rounded-lg bg-orange-500 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-600"
+            className="flex-1 rounded-lg bg-indigo-500 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-600"
           >
             Preview
           </button>
           <button
             onClick={handleDelete}
-            className="rounded-lg border border-gray-200 p-2 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-500"
+            className="rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ContentItem, Tier, UploadedFile } from "@/app/types/subscription";
 
@@ -106,7 +105,7 @@ export default function AdminWorksheets() {
       case "hard":
         return "bg-red-100 text-red-700";
       default:
-        return "bg-gray-100 text-gray-700";
+        return "bg-slate-100 text-slate-700";
     }
   };
 
@@ -114,8 +113,8 @@ export default function AdminWorksheets() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading worksheets...</p>
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+          <p className="mt-4 text-slate-600">Loading worksheets...</p>
         </div>
       </div>
     );
@@ -126,14 +125,14 @@ export default function AdminWorksheets() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">📚 Worksheets Management</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl font-semibold text-slate-900">Worksheets Management</h1>
+          <p className="mt-2 text-slate-600">
             Total {filteredWorksheets.length} worksheet{filteredWorksheets.length !== 1 ? "s" : ""}
           </p>
         </div>
         <Link
           href="/admin/content/upload?type=worksheet"
-          className="flex items-center space-x-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-white shadow-lg transition-all hover:scale-105"
+          className="flex items-center space-x-2 rounded-md bg-indigo-600 px-4 py-2 text-white shadow-sm transition-all"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -148,26 +147,26 @@ export default function AdminWorksheets() {
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl bg-white p-6 shadow-xl">
+      <div className="rounded-lg bg-white p-6 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">Search</label>
+            <label className="mb-2 block text-sm font-medium text-slate-700">Search</label>
             <input
               type="text"
               placeholder="Search worksheets..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">Filter by Tier</label>
+            <label className="mb-2 block text-sm font-medium text-slate-700">Filter by Tier</label>
             <select
               value={selectedTier}
               onChange={(e) =>
                 setSelectedTier(e.target.value === "all" ? "all" : Number(e.target.value))
               }
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
             >
               <option value="all">All Tiers</option>
               {tiers.map((tier) => (
@@ -178,16 +177,16 @@ export default function AdminWorksheets() {
             </select>
           </div>
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">Difficulty</label>
+            <label className="mb-2 block text-sm font-medium text-slate-700">Difficulty</label>
             <select
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
             >
               <option value="all">All Difficulties</option>
-              <option value="easy">🌟 Easy</option>
-              <option value="medium">⭐ Medium</option>
-              <option value="hard">⚡ Hard</option>
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
             </select>
           </div>
           <div className="flex items-end">
@@ -197,7 +196,7 @@ export default function AdminWorksheets() {
                 setSelectedDifficulty("all");
                 setSearchQuery("");
               }}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+              className="w-full rounded-md border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-50"
             >
               Clear Filters
             </button>
@@ -207,13 +206,12 @@ export default function AdminWorksheets() {
 
       {/* Worksheets Grid */}
       {filteredWorksheets.length === 0 ? (
-        <div className="rounded-2xl bg-white p-12 text-center shadow-xl">
-          <div className="mx-auto mb-4 text-6xl text-gray-400">📄</div>
-          <h3 className="mb-2 text-xl font-bold text-gray-900">No Worksheets Found</h3>
-          <p className="mb-6 text-gray-600">Get started by creating your first worksheet.</p>
+        <div className="rounded-lg bg-white p-12 text-center shadow-sm">
+          <h3 className="mb-2 text-xl font-bold text-slate-900">No Worksheets Found</h3>
+          <p className="mb-6 text-slate-600">Get started by creating your first worksheet.</p>
           <Link
             href="/admin/content/upload?type=worksheet"
-            className="inline-flex items-center space-x-2 rounded-xl bg-orange-500 px-6 py-3 text-white hover:bg-orange-600"
+            className="inline-flex items-center space-x-2 rounded-md bg-indigo-500 px-6 py-3 text-white hover:bg-indigo-600"
           >
             <span>Create Worksheet</span>
           </Link>
@@ -223,10 +221,10 @@ export default function AdminWorksheets() {
           {filteredWorksheets.map((worksheet) => (
             <div
               key={worksheet._id}
-              className="overflow-hidden rounded-2xl bg-white shadow-xl transition-all hover:shadow-2xl"
+              className="overflow-hidden rounded-lg bg-white shadow-sm transition-all"
             >
               {/* Preview Image */}
-              <div className="relative h-48 bg-gradient-to-br from-orange-100 to-pink-100">
+              <div className="relative h-48 bg-indigo-100">
                 {worksheet.thumbnail ? (
                   <img
                     src={worksheet.thumbnail}
@@ -235,7 +233,7 @@ export default function AdminWorksheets() {
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center">
-                    <span className="text-6xl">📄</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Worksheet</span>
                   </div>
                 )}
                 {/* Tier Badge */}
@@ -243,12 +241,12 @@ export default function AdminWorksheets() {
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
                       worksheet.tierId === 1
-                        ? "bg-gray-500"
+                        ? "bg-slate-500"
                         : worksheet.tierId === 2
                           ? "bg-blue-500"
                           : worksheet.tierId === 3
-                            ? "bg-purple-500"
-                            : "bg-orange-500"
+                            ? "bg-indigo-500"
+                            : "bg-indigo-500"
                     }`}
                   >
                     {tiers.find((t) => t.id === worksheet.tierId)?.name ||
@@ -259,18 +257,18 @@ export default function AdminWorksheets() {
 
               {/* Content */}
               <div className="p-6">
-                <h3 className="mb-2 text-xl font-bold text-gray-900">{worksheet.title}</h3>
-                <p className="mb-4 line-clamp-2 text-sm text-gray-600">{worksheet.description}</p>
+                <h3 className="mb-2 text-xl font-bold text-slate-900">{worksheet.title}</h3>
+                <p className="mb-4 line-clamp-2 text-sm text-slate-600">{worksheet.description}</p>
 
                 {/* Tags */}
                 <div className="mb-4 flex flex-wrap gap-2">
-                  <span className="rounded-full bg-purple-100 px-2 py-1 text-xs text-purple-600">
+                  <span className="rounded-full bg-indigo-100 px-2 py-1 text-xs text-indigo-600">
                     {worksheet.category}
                   </span>
 
                   {worksheet.fileCount && (
-                    <span className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-600">
-                      📎 {worksheet.fileCount} files
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                      {worksheet.fileCount} files
                     </span>
                   )}
                 </div>
@@ -279,21 +277,21 @@ export default function AdminWorksheets() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => setPreviewPdf(worksheet.files?.[0]?.url || null)}
-                    className="flex-1 rounded-xl bg-gray-100 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
+                    className="flex-1 rounded-md bg-slate-100 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
                   >
-                    👁️ Preview
+                    Preview
                   </button>
                   <Link
                     href={`/admin/content/edit/${worksheet._id}`}
-                    className="flex-1 rounded-xl bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
+                    className="flex-1 rounded-md bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
                   >
-                    ✏️ Edit
+                    Edit
                   </Link>
                   <button
                     onClick={() => handleDelete(worksheet._id!)}
-                    className="flex-1 rounded-xl bg-red-500 py-2 text-sm font-medium text-white hover:bg-red-600"
+                    className="flex-1 rounded-md bg-red-500 py-2 text-sm font-medium text-white hover:bg-red-600"
                   >
-                    🗑️ Delete
+                    Delete
                   </button>
                 </div>
               </div>
@@ -305,13 +303,13 @@ export default function AdminWorksheets() {
       {/* Preview Modal */}
       {previewPdf && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4">
-          <div className="relative w-full max-w-4xl overflow-hidden rounded-2xl bg-white">
+          <div className="relative w-full max-w-4xl overflow-hidden rounded-lg bg-white">
             <div className="h-[80vh]">
               <iframe src={previewPdf} className="h-full w-full" title="PDF Preview" />
             </div>
             <button
               onClick={() => setPreviewPdf(null)}
-              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100"
+              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm hover:bg-slate-100"
             >
               ✕
             </button>

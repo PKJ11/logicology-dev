@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-// Define proper types
 interface Stats {
   totalUsers: number;
   activeSubscriptions: number;
@@ -38,30 +37,13 @@ interface TierStats {
   color: string;
 }
 
-type StatCardProps = {
-  title: string;
-  value: string | number;
-  change: string;
-  icon: string;
-  color: string;
-  loading?: boolean;
-};
+type DateRange = "today" | "week" | "month" | "year";
 
-type ProgressBarProps = {
-  label: string;
-  value: number;
-  total: number;
-  color: "orange" | "blue" | "green" | "purple" | "gray" | "pink" | "red";
-  loading?: boolean;
-};
-
-type QuickActionColor = "orange" | "blue" | "green" | "purple" | "pink" | "red";
-
-type QuickActionButtonProps = {
-  href: string;
-  icon: string;
-  label: string;
-  color: QuickActionColor;
+const RANGE_LABELS: Record<DateRange, string> = {
+  today: "Today",
+  week: "Week",
+  month: "Month",
+  year: "Year",
 };
 
 export default function AdminDashboard() {
@@ -70,18 +52,10 @@ export default function AdminDashboard() {
   const [tierStats, setTierStats] = useState<TierStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [dateRange, setDateRange] = useState<"today" | "week" | "month" | "year">("month");
+  const [dateRange, setDateRange] = useState<DateRange>("month");
   const router = useRouter();
 
-  useEffect(() => {
-    fetchDashboardData();
-
-    // Refresh data every 30 seconds
-    const interval = setInterval(fetchDashboardData, 30000);
-    return () => clearInterval(interval);
-  }, [dateRange]);
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       const token = localStorage.getItem("adminToken");
       if (!token) {
@@ -90,11 +64,8 @@ export default function AdminDashboard() {
       }
 
       const response = await fetch(`/api/admin/stats?range=${dateRange}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
-
       const data = await response.json();
 
       if (data.success) {
@@ -111,24 +82,19 @@ export default function AdminDashboard() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [dateRange, router]);
 
-  const getChangeIndicator = (current: number, previous: number) => {
-    const change = ((current - previous) / (previous || 1)) * 100;
-    return {
-      value: change.toFixed(1),
-      isPositive: change >= 0,
-      text: `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`,
-    };
-  };
+  useEffect(() => {
+    fetchDashboardData();
+    // Refresh data every 30 seconds
+    const interval = setInterval(fetchDashboardData, 30000);
+    return () => clearInterval(interval);
+  }, [fetchDashboardData]);
 
   if (isLoading) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
-        </div>
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
       </div>
     );
   }
@@ -136,351 +102,186 @@ export default function AdminDashboard() {
   if (error) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 text-6xl text-red-500">⚠️</div>
-          <h3 className="mb-2 text-xl font-bold text-gray-900">Error Loading Dashboard</h3>
-          <p className="mb-4 text-gray-600">{error}</p>
+        <div className="max-w-sm text-center">
+          <h3 className="text-base font-semibold text-slate-900">Could not load the dashboard</h3>
+          <p className="mb-4 mt-1 text-sm text-slate-500">{error}</p>
           <button
             onClick={fetchDashboardData}
-            className="rounded-xl bg-orange-500 px-6 py-2 text-white hover:bg-orange-600"
+            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            Try Again
+            Try again
           </button>
         </div>
       </div>
     );
   }
 
+  const contentTotal = stats?.contentItems || 0;
+  const activeSubs = stats?.activeSubscriptions || 0;
+
   return (
     <div className="space-y-6">
-      {/* Header with Date Range Selector */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-          <p className="mt-2 text-gray-600">
-            Welcome back! Here's what's happening with your platform.
-          </p>
+          <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
+          <p className="mt-1 text-sm text-slate-500">Overview of users, subscriptions and content.</p>
         </div>
-        <div className="flex items-center gap-4">
-          {/* Date Range Selector */}
-          <div className="flex rounded-xl border border-gray-200 bg-white p-1">
-            {(["today", "week", "month", "year"] as const).map((range) => (
+        <div className="flex items-center gap-3">
+          <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5">
+            {(Object.keys(RANGE_LABELS) as DateRange[]).map((range) => (
               <button
                 key={range}
                 onClick={() => setDateRange(range)}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
                   dateRange === range
-                    ? "bg-orange-500 text-white"
-                    : "text-gray-600 hover:bg-gray-100"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                {range.charAt(0).toUpperCase() + range.slice(1)}
+                {RANGE_LABELS[range]}
               </button>
             ))}
           </div>
-
-          <button className="flex items-center space-x-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50">
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-            <span>Export Report</span>
-          </button>
-
           <Link
             href="/admin/content/upload"
-            className="flex items-center space-x-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-white shadow-lg shadow-orange-200 transition-all hover:scale-[1.02]"
+            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-              />
-            </svg>
-            <span>Add Content</span>
+            Add content
           </Link>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Users"
-          value={stats?.totalUsers?.toLocaleString() || "0"}
-          change={`+${((stats?.totalUsers || 0) * 0.125).toFixed(0)}%`}
-          icon="👥"
-          color="from-blue-500 to-blue-600"
-        />
-        <StatCard
-          title="Active Subs"
-          value={stats?.activeSubscriptions?.toLocaleString() || "0"}
-          change={`+${((stats?.activeSubscriptions || 0) * 0.082).toFixed(0)}%`}
-          icon="🎯"
-          color="from-green-500 to-green-600"
-        />
-        <StatCard
-          title="Revenue (₹)"
-          value={`₹${(stats?.totalRevenue || 0).toLocaleString()}`}
-          change={`+${((stats?.totalRevenue || 0) * 0.231).toFixed(0)}%`}
-          icon="💰"
-          color="from-orange-500 to-orange-600"
-        />
-        <StatCard
-          title="Content Items"
-          value={stats?.contentItems?.toLocaleString() || "0"}
-          change={`+${((stats?.contentItems || 0) * 0.053).toFixed(0)}%`}
-          icon="📚"
-          color="from-purple-500 to-purple-600"
-        />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard title="Total users" value={(stats?.totalUsers || 0).toLocaleString("en-IN")} />
+        <StatCard title="Active subscriptions" value={activeSubs.toLocaleString("en-IN")} />
+        <StatCard title="Revenue" value={`₹${(stats?.totalRevenue || 0).toLocaleString("en-IN")}`} />
+        <StatCard title="Content items" value={contentTotal.toLocaleString("en-IN")} />
       </div>
 
-      {/* Content Distribution & Tier Stats */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl bg-white p-6 shadow-xl">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">Content Distribution</h2>
-            <span className="text-sm text-gray-500">Total: {stats?.contentItems || 0} items</span>
-          </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel title="Content distribution" meta={`${contentTotal} items`}>
           <div className="space-y-4">
-            <ProgressBar
-              label="Worksheets"
-              value={stats?.worksheets || 0}
-              total={stats?.contentItems || 1}
-              color="orange"
-            />
-            <ProgressBar
-              label="Wordwall Games"
-              value={stats?.wordwall || 0}
-              total={stats?.contentItems || 1}
-              color="blue"
-            />
-            <ProgressBar
-              label="Mindstamp Videos"
-              value={stats?.mindstamp || 0}
-              total={stats?.contentItems || 1}
-              color="purple"
-            />
-            <ProgressBar
-              label="Games"
-              value={stats?.games || 0}
-              total={stats?.contentItems || 1}
-              color="green"
-            />
-            <ProgressBar
-              label="Assessments"
-              value={stats?.assessments || 0}
-              total={stats?.contentItems || 1}
-              color="pink"
-            />
-            <ProgressBar
-              label="External Links"
-              value={stats?.externalLinks || 0}
-              total={stats?.contentItems || 1}
-              color="gray"
-            />
+            <ProgressBar label="Worksheets" value={stats?.worksheets || 0} total={contentTotal} />
+            <ProgressBar label="Wordwall games" value={stats?.wordwall || 0} total={contentTotal} />
+            <ProgressBar label="Mindstamp videos" value={stats?.mindstamp || 0} total={contentTotal} />
+            <ProgressBar label="Games" value={stats?.games || 0} total={contentTotal} />
+            <ProgressBar label="Assessments" value={stats?.assessments || 0} total={contentTotal} />
+            <ProgressBar label="External links" value={stats?.externalLinks || 0} total={contentTotal} />
           </div>
-        </div>
+        </Panel>
 
-        <div className="rounded-2xl bg-white p-6 shadow-xl">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">Tier Performance</h2>
-            <span className="text-sm text-gray-500">Active: {stats?.activeSubscriptions || 0}</span>
-          </div>
-          <div className="space-y-4">
-            {tierStats.map((tier) => (
-              <div key={tier.id} className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium text-gray-700">{tier.name}</span>
-                  <div className="flex gap-4">
-                    <span className="text-gray-500">{tier.subscribers} subs</span>
-                    <span className="text-gray-700">₹{tier.revenue.toLocaleString()}</span>
-                  </div>
-                </div>
-                <div className="h-2 rounded-full bg-gray-200">
-                  <div
-                    className={`h-2 rounded-full bg-gradient-to-r ${tier.color}`}
-                    style={{
-                      width: `${(tier.subscribers / (stats?.activeSubscriptions || 1)) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Panel title="Tier performance" meta={`${activeSubs} active`}>
+          {tierStats.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">No tier data</p>
+          ) : (
+            <div className="space-y-4">
+              {tierStats.map((tier) => (
+                <ProgressBar
+                  key={tier.id}
+                  label={tier.name}
+                  value={tier.subscribers}
+                  total={activeSubs}
+                  suffix={`subs · ₹${tier.revenue.toLocaleString("en-IN")}`}
+                />
+              ))}
+            </div>
+          )}
+        </Panel>
       </div>
 
-      {/* Recent Activity & Quick Actions */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Recent Activity */}
-        <div className="col-span-2 rounded-2xl bg-white p-6 shadow-xl">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">Recent Activity</h2>
-            <Link
-              href="/admin/activities"
-              className="text-sm text-orange-600 hover:text-orange-700"
-            >
-              View All →
-            </Link>
-          </div>
-          <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <Panel title="Recent activity">
             {recentActivities.length === 0 ? (
-              <p className="py-8 text-center text-gray-500">No recent activities</p>
+              <p className="py-6 text-center text-sm text-slate-500">No recent activity</p>
             ) : (
-              recentActivities.map((activity) => (
-                <div
-                  key={activity.id}
-                  className="flex items-center justify-between border-b border-gray-100 pb-4 last:border-0"
-                >
-                  <div className="flex items-center space-x-3">
-                    <div
-                      className={`h-10 w-10 rounded-xl bg-gradient-to-br ${
-                        activity.tier === 1
-                          ? "from-gray-500 to-gray-600"
-                          : activity.tier === 2
-                            ? "from-blue-500 to-blue-600"
-                            : activity.tier === 3
-                              ? "from-purple-500 to-purple-600"
-                              : "from-orange-500 to-orange-600"
-                      } flex items-center justify-center text-white`}
-                    >
-                      {activity.type === "content"
-                        ? "📄"
-                        : activity.type === "subscription"
-                          ? "🎯"
-                          : activity.type === "user"
-                            ? "👤"
-                            : "⚙️"}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-900">{activity.user}</p>
-                      <p className="text-sm text-gray-500">
-                        {activity.action}{" "}
+              <ul className="divide-y divide-slate-100">
+                {recentActivities.map((activity) => (
+                  <li key={activity.id} className="flex items-start justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900">{activity.user}</p>
+                      <p className="truncate text-sm text-slate-500">
+                        {activity.action}
                         {activity.details && (
-                          <span className="text-gray-400">• {activity.details}</span>
+                          <span className="text-slate-400"> · {activity.details}</span>
                         )}
                       </p>
                     </div>
-                  </div>
-                  <span className="text-sm text-gray-400">{activity.time}</span>
-                </div>
-              ))
+                    <span className="shrink-0 text-xs text-slate-400">{activity.time}</span>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
+          </Panel>
         </div>
 
-        {/* Quick Actions */}
-        <div className="rounded-2xl bg-white p-6 shadow-xl">
-          <h2 className="mb-4 text-xl font-bold text-gray-900">Quick Actions</h2>
-          <div className="space-y-3">
-            <QuickActionButton
-              href="/admin/content/upload"
-              icon="📤"
-              label="Upload Content"
-              color="orange"
-            />
-            <QuickActionButton href="/admin/tiers" icon="⚙️" label="Manage Tiers" color="blue" />
-            <QuickActionButton href="/admin/users" icon="👥" label="View Users" color="green" />
-            {/* <QuickActionButton
-              href="/admin/analytics"
-              icon="📊"
-              label="View Analytics"
-              color="purple"
-            /> */}
-            <QuickActionButton
-              href="/admin/content?type=worksheet"
-              icon="📄"
-              label="Add Worksheet"
-              color="pink"
-            />
-            <QuickActionButton
-              href="/admin/content?type=mindstamp"
-              icon="🎥"
-              label="Add Video"
-              color="red"
-            />
+        <Panel title="Quick actions">
+          <div className="divide-y divide-slate-100">
+            <QuickAction href="/admin/orders" label="View orders" />
+            <QuickAction href="/admin/content/upload" label="Upload content" />
+            <QuickAction href="/admin/content?type=worksheet" label="Add worksheet" />
+            <QuickAction href="/admin/content?type=mindstamp" label="Add video" />
+            <QuickAction href="/admin/tiers" label="Manage tiers" />
+            <QuickAction href="/admin/users" label="View users" />
           </div>
-
-          {/* Quick Stats */}
-          {/* <div className="mt-6 pt-6 border-t border-gray-100">
-            <h3 className="text-sm font-medium text-gray-700 mb-3">Today's Snapshot</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-gray-50 rounded-xl p-3">
-                <div className="text-2xl font-bold text-gray-900">12</div>
-                <div className="text-xs text-gray-500">New Users</div>
-              </div>
-              <div className="bg-gray-50 rounded-xl p-3">
-                <div className="text-2xl font-bold text-gray-900">₹4.2k</div>
-                <div className="text-xs text-gray-500">Revenue</div>
-              </div>
-              <div className="bg-gray-50 rounded-xl p-3">
-                <div className="text-2xl font-bold text-gray-900">8</div>
-                <div className="text-xs text-gray-500">New Subs</div>
-              </div>
-              <div className="bg-gray-50 rounded-xl p-3">
-                <div className="text-2xl font-bold text-gray-900">3</div>
-                <div className="text-xs text-gray-500">Uploads</div>
-              </div>
-            </div>
-          </div> */}
-        </div>
+        </Panel>
       </div>
     </div>
   );
 }
 
-function StatCard({ title, value, change, icon, color, loading }: StatCardProps) {
-  const isPositive = change.startsWith("+");
+function Panel({
+  title,
+  meta,
+  children,
+}: {
+  title: string;
+  meta?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-2xl bg-white p-6 shadow-xl transition-all hover:scale-[1.02] hover:shadow-2xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-500">{title}</p>
-          <p className="mt-2 text-3xl font-bold text-gray-900">{value}</p>
-        </div>
-        <div
-          className={`h-12 w-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-2xl text-white`}
-        >
-          {icon}
-        </div>
+    <section className="h-full rounded-lg border border-slate-200 bg-white p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        {meta && <span className="text-xs text-slate-500">{meta}</span>}
       </div>
-      <div className="mt-4 flex items-center">
-        <span className={`text-sm font-semibold ${isPositive ? "text-green-500" : "text-red-500"}`}>
-          {change}
-        </span>
-        <span className="ml-2 text-sm text-gray-400">vs last {loading ? "..." : "month"}</span>
-      </div>
+      {children}
+    </section>
+  );
+}
+
+function StatCard({ title, value }: { title: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-5">
+      <p className="text-sm text-slate-500">{title}</p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
     </div>
   );
 }
 
-function ProgressBar({ label, value, total, color, loading }: ProgressBarProps) {
-  const percentage = total > 0 ? (value / total) * 100 : 0;
-  const colors: Record<string, string> = {
-    orange: "bg-orange-500",
-    blue: "bg-blue-500",
-    green: "bg-green-500",
-    purple: "bg-purple-500",
-    pink: "bg-pink-500",
-    gray: "bg-gray-500",
-    red: "bg-red-500",
-  };
-
+function ProgressBar({
+  label,
+  value,
+  total,
+  suffix = "items",
+}: {
+  label: string;
+  value: number;
+  total: number;
+  suffix?: string;
+}) {
+  const percentage = total > 0 ? Math.min(100, (value / total) * 100) : 0;
   return (
     <div>
-      <div className="mb-1 flex justify-between text-sm">
-        <span className="font-medium text-gray-700">{label}</span>
-        <span className="text-gray-500">{value} items</span>
+      <div className="mb-1.5 flex justify-between text-sm">
+        <span className="font-medium text-slate-700">{label}</span>
+        <span className="tabular-nums text-slate-500">
+          {value} {suffix}
+        </span>
       </div>
-      <div className="h-2 rounded-full bg-gray-200">
+      <div className="h-1.5 rounded-full bg-slate-100">
         <div
-          className={`h-2 rounded-full ${colors[color]} transition-all duration-500`}
+          className="h-1.5 rounded-full bg-indigo-600 transition-all duration-500"
           style={{ width: `${percentage}%` }}
         />
       </div>
@@ -488,25 +289,16 @@ function ProgressBar({ label, value, total, color, loading }: ProgressBarProps) 
   );
 }
 
-function QuickActionButton({ href, icon, label, color }: QuickActionButtonProps) {
-  const colors: Record<QuickActionColor, string> = {
-    orange:
-      "from-orange-50 to-orange-100 text-orange-600 hover:from-orange-100 hover:to-orange-200",
-    blue: "from-blue-50 to-blue-100 text-blue-600 hover:from-blue-100 hover:to-blue-200",
-    green: "from-green-50 to-green-100 text-green-600 hover:from-green-100 hover:to-green-200",
-    purple:
-      "from-purple-50 to-purple-100 text-purple-600 hover:from-purple-100 hover:to-purple-200",
-    pink: "from-pink-50 to-pink-100 text-pink-600 hover:from-pink-100 hover:to-pink-200",
-    red: "from-red-50 to-red-100 text-red-600 hover:from-red-100 hover:to-red-200",
-  };
-
+function QuickAction({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className={`flex items-center space-x-3 rounded-xl bg-gradient-to-r ${colors[color]} p-4 transition-all hover:scale-[1.02]`}
+      className="flex items-center justify-between py-2.5 text-sm font-medium text-slate-700 hover:text-indigo-600"
     >
-      <span className="text-2xl">{icon}</span>
-      <span className="font-medium">{label}</span>
+      {label}
+      <span aria-hidden="true" className="text-slate-400">
+        →
+      </span>
     </Link>
   );
 }

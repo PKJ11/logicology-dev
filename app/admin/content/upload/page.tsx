@@ -170,8 +170,8 @@ export default function UploadContent() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading tiers...</p>
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+          <p className="mt-4 text-slate-600">Loading tiers...</p>
         </div>
       </div>
     );
@@ -182,8 +182,8 @@ export default function UploadContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Upload New Content</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl font-semibold text-slate-900">Upload New Content</h1>
+          <p className="mt-2 text-slate-600">
             Step {uploadStep} of 3: {uploadStep === 1 && "Select content type"}
             {uploadStep === 2 && "Enter content details"}
             {uploadStep === 3 &&
@@ -191,13 +191,13 @@ export default function UploadContent() {
           </p>
         </div>
         <div className="flex items-center space-x-2">
-          <span className="text-sm text-gray-500">Step {uploadStep} of 3</span>
+          <span className="text-sm text-slate-500">Step {uploadStep} of 3</span>
           <div className="flex space-x-1">
             {[1, 2, 3].map((step) => (
               <div
                 key={step}
                 className={`h-2 w-8 rounded-full ${
-                  step <= uploadStep ? "bg-orange-500" : "bg-gray-200"
+                  step <= uploadStep ? "bg-indigo-500" : "bg-slate-200"
                 }`}
               />
             ))}
@@ -207,7 +207,7 @@ export default function UploadContent() {
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-red-700">
           <div className="flex items-center space-x-2">
             <svg
               className="h-5 w-5 flex-shrink-0"
@@ -231,41 +231,41 @@ export default function UploadContent() {
         <div className="col-span-2 space-y-6">
           {/* Step 1: Content Type Selection */}
           {uploadStep === 1 && (
-            <div className="rounded-2xl bg-white p-6 shadow-xl">
+            <div className="rounded-lg bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold">Select Content Type</h2>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                 <TypeCard
-                  icon="📄"
+                  icon=""
                   label="Worksheet"
                   selected={contentType === "worksheet"}
                   onClick={() => setContentType("worksheet")}
                 />
                 <TypeCard
-                  icon="🧩"
+                  icon=""
                   label="Wordwall"
                   selected={contentType === "wordwall"}
                   onClick={() => setContentType("wordwall")}
                 />
                 <TypeCard
-                  icon="🎮"
+                  icon=""
                   label="Game"
                   selected={contentType === "game"}
                   onClick={() => setContentType("game")}
                 />
                 <TypeCard
-                  icon="🎥"
+                  icon=""
                   label="Mindstamp/YouTube"
                   selected={contentType === "mindstamp"}
                   onClick={() => setContentType("mindstamp")}
                 />
                 <TypeCard
-                  icon="📝"
+                  icon=""
                   label="Assessment"
                   selected={contentType === "assessment"}
                   onClick={() => setContentType("assessment")}
                 />
                 <TypeCard
-                  icon="🔗"
+                  icon=""
                   label="External Link"
                   selected={contentType === "external_link"}
                   onClick={() => setContentType("external_link")}
@@ -276,11 +276,11 @@ export default function UploadContent() {
 
           {/* Step 2: Content Details */}
           {uploadStep === 2 && (
-            <div className="rounded-2xl bg-white p-6 shadow-xl">
+            <div className="rounded-lg bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold">Content Details</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-slate-700">
                     Title <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -288,27 +288,27 @@ export default function UploadContent() {
                     placeholder="Enter title"
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="w-full rounded-xl border border-gray-300 p-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    className="w-full rounded-md border border-slate-300 p-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-slate-700">
                     Description <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     placeholder="Enter description"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full rounded-xl border border-gray-300 p-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    className="w-full rounded-md border border-slate-300 p-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                     rows={4}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-slate-700">
                     Category <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -316,19 +316,19 @@ export default function UploadContent() {
                     placeholder="e.g., Math, Logic, Puzzles"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full rounded-xl border border-gray-300 p-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    className="w-full rounded-md border border-slate-300 p-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-slate-700">
                     Assign to Tier <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={formData.tierId}
                     onChange={(e) => setFormData({ ...formData, tierId: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-gray-300 p-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    className="w-full rounded-md border border-slate-300 p-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                     required
                   >
                     {tiers.map((tier) => (
@@ -343,7 +343,7 @@ export default function UploadContent() {
                 {contentType === "wordwall" && (
                   <>
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-gray-700">
+                      <label className="mb-2 block text-sm font-medium text-slate-700">
                         Wordwall Header <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -353,15 +353,15 @@ export default function UploadContent() {
                         onChange={(e) =>
                           setFormData({ ...formData, wordwallHeader: e.target.value })
                         }
-                        className="w-full rounded-xl border border-gray-300 p-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                        className="w-full rounded-md border border-slate-300 p-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                         required={contentType === "wordwall"}
                       />
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         This will be displayed as the heading above the Wordwall game
                       </p>
                     </div>
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-gray-700">
+                      <label className="mb-2 block text-sm font-medium text-slate-700">
                         Wordwall Iframe URL <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -371,10 +371,10 @@ export default function UploadContent() {
                         onChange={(e) =>
                           setFormData({ ...formData, wordwallIframe: e.target.value })
                         }
-                        className="w-full rounded-xl border border-gray-300 p-3 font-mono text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                        className="w-full rounded-md border border-slate-300 p-3 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                         required={contentType === "wordwall"}
                       />
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         Paste the full iframe embed URL from Wordwall
                       </p>
                     </div>
@@ -384,7 +384,7 @@ export default function UploadContent() {
                 {/* Mindstamp/YouTube Video URL field */}
                 {contentType === "mindstamp" && (
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-gray-700">
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
                       Video URL <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -392,18 +392,18 @@ export default function UploadContent() {
                       placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
                       value={formData.videoUrl}
                       onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
-                      className="w-full rounded-xl border border-gray-300 p-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                      className="w-full rounded-md border border-slate-300 p-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                       required={contentType === "mindstamp"}
                     />
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-slate-500">
                       Paste any video URL (YouTube, Vimeo, Mindstamp, etc.)
                     </p>
 
                     {/* Video Preview */}
                     {videoPreview && (
                       <div className="mt-4">
-                        <p className="mb-2 text-sm font-medium text-gray-700">Video Preview:</p>
-                        <div className="aspect-video w-full overflow-hidden rounded-xl bg-gray-100">
+                        <p className="mb-2 text-sm font-medium text-slate-700">Video Preview:</p>
+                        <div className="aspect-video w-full overflow-hidden rounded-md bg-slate-100">
                           <img
                             src={videoPreview}
                             alt="Video thumbnail"
@@ -427,7 +427,7 @@ export default function UploadContent() {
                 {/* External Link field - shown only for external_link type */}
                 {contentType === "external_link" && (
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-gray-700">
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
                       External Link <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -435,7 +435,7 @@ export default function UploadContent() {
                       placeholder="https://..."
                       value={formData.externalLink}
                       onChange={(e) => setFormData({ ...formData, externalLink: e.target.value })}
-                      className="w-full rounded-xl border border-gray-300 p-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                      className="w-full rounded-md border border-slate-300 p-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                       required={contentType === "external_link"}
                     />
                   </div>
@@ -449,7 +449,7 @@ export default function UploadContent() {
             contentType !== "external_link" &&
             contentType !== "wordwall" &&
             contentType !== "mindstamp" && (
-              <div className="rounded-2xl bg-white p-6 shadow-xl">
+              <div className="rounded-lg bg-white p-6 shadow-sm">
                 <h2 className="mb-4 text-xl font-bold">Upload Files</h2>
 
                 <ContentUploader
@@ -490,9 +490,9 @@ export default function UploadContent() {
 
           {/* Step 3 for Wordwall - No file upload needed */}
           {uploadStep === 3 && contentType === "wordwall" && (
-            <div className="rounded-2xl bg-white p-6 shadow-xl">
+            <div className="rounded-lg bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold">Wordwall Configuration</h2>
-              <p className="mb-4 text-sm text-gray-600">
+              <p className="mb-4 text-sm text-slate-600">
                 Your Wordwall game has been configured. No files needed for upload.
               </p>
               <div className="rounded-lg bg-blue-50 p-4">
@@ -510,21 +510,21 @@ export default function UploadContent() {
 
           {/* Step 3 for Mindstamp - Video Preview */}
           {uploadStep === 3 && contentType === "mindstamp" && (
-            <div className="rounded-2xl bg-white p-6 shadow-xl">
+            <div className="rounded-lg bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold">Video Configuration</h2>
-              <p className="mb-4 text-sm text-gray-600">
+              <p className="mb-4 text-sm text-slate-600">
                 Your video has been configured. No files needed for upload.
               </p>
 
-              <div className="space-y-3 rounded-lg bg-purple-50 p-4">
-                <p className="text-sm text-purple-800">
+              <div className="space-y-3 rounded-lg bg-indigo-50 p-4">
+                <p className="text-sm text-indigo-800">
                   <span className="font-semibold">Video URL:</span> {formData.videoUrl || "Not set"}
                 </p>
 
                 {videoPreview && (
                   <div>
-                    <p className="mb-2 text-sm font-medium text-purple-800">Preview:</p>
-                    <div className="aspect-video w-full overflow-hidden rounded-xl bg-gray-100">
+                    <p className="mb-2 text-sm font-medium text-indigo-800">Preview:</p>
+                    <div className="aspect-video w-full overflow-hidden rounded-md bg-slate-100">
                       <img
                         src={videoPreview}
                         alt="Video thumbnail"
@@ -535,12 +535,12 @@ export default function UploadContent() {
                 )}
 
                 {formData.videoUrl && !videoPreview && (
-                  <p className="text-xs text-purple-600">
+                  <p className="text-xs text-indigo-600">
                     ✓ Custom video URL (will be embedded directly)
                   </p>
                 )}
 
-                <p className="mt-2 text-xs text-purple-600">
+                <p className="mt-2 text-xs text-indigo-600">
                   The video will be embedded using the URL provided.
                   {videoPreview && " YouTube videos will show a thumbnail preview."}
                 </p>
@@ -550,9 +550,9 @@ export default function UploadContent() {
 
           {/* Step 3 for External Links */}
           {uploadStep === 3 && contentType === "external_link" && (
-            <div className="rounded-2xl bg-white p-6 shadow-xl">
+            <div className="rounded-lg bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold">External Link</h2>
-              <p className="mb-4 text-sm text-gray-600">
+              <p className="mb-4 text-sm text-slate-600">
                 No files needed for external links. Just the URL above will be saved.
               </p>
             </div>
@@ -562,7 +562,7 @@ export default function UploadContent() {
           <div className="flex justify-between">
             <button
               onClick={() => setUploadStep(Math.max(1, uploadStep - 1))}
-              className="rounded-xl border border-gray-300 px-6 py-3 transition-colors hover:bg-gray-50"
+              className="rounded-md border border-slate-300 px-6 py-3 transition-colors hover:bg-slate-50"
               disabled={isSubmitting}
             >
               Previous
@@ -570,7 +570,7 @@ export default function UploadContent() {
             {uploadStep < 3 ? (
               <button
                 onClick={() => setUploadStep(uploadStep + 1)}
-                className="rounded-xl bg-orange-500 px-6 py-3 text-white transition-colors hover:bg-orange-600 disabled:opacity-50"
+                className="rounded-md bg-indigo-500 px-6 py-3 text-white transition-colors hover:bg-indigo-600 disabled:opacity-50"
                 disabled={!contentType && uploadStep === 1}
               >
                 Next Step
@@ -579,7 +579,7 @@ export default function UploadContent() {
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="rounded-xl bg-green-500 px-6 py-3 text-white transition-colors hover:bg-green-600 disabled:opacity-50"
+                className="rounded-md bg-green-500 px-6 py-3 text-white transition-colors hover:bg-green-600 disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <span className="flex items-center space-x-2">
@@ -596,7 +596,7 @@ export default function UploadContent() {
 
         {/* Preview Column */}
         <div className="space-y-6">
-          <div className="sticky top-24 rounded-2xl bg-white p-6 shadow-xl">
+          <div className="sticky top-24 rounded-lg bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-xl font-bold">Preview</h2>
             {formData.title ? (
               <div className="space-y-3">
@@ -624,7 +624,7 @@ export default function UploadContent() {
                     {videoPreview ? (
                       // YouTube thumbnail preview
                       <div
-                        className="group relative aspect-video w-full cursor-pointer overflow-hidden rounded-xl bg-gray-100"
+                        className="group relative aspect-video w-full cursor-pointer overflow-hidden rounded-md bg-slate-100"
                         onClick={() => window.open(formData.videoUrl, "_blank")}
                       >
                         <img
@@ -646,15 +646,14 @@ export default function UploadContent() {
                       </div>
                     ) : (
                       // Generic video preview
-                      <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-purple-50">
+                      <div className="flex aspect-video w-full items-center justify-center rounded-md bg-indigo-50">
                         <div className="text-center">
-                          <div className="mb-2 text-5xl">🎥</div>
-                          <p className="text-sm text-gray-600">Video URL configured</p>
+                          <p className="text-sm text-slate-600">Video URL configured</p>
                           <a
                             href={formData.videoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-2 inline-block text-xs text-purple-600 hover:underline"
+                            className="mt-2 inline-block text-xs text-indigo-600 hover:underline"
                           >
                             Open Video →
                           </a>
@@ -665,29 +664,29 @@ export default function UploadContent() {
                 )}
 
                 <h3 className="text-lg font-semibold">{formData.title}</h3>
-                <p className="line-clamp-3 text-sm text-gray-600">{formData.description}</p>
+                <p className="line-clamp-3 text-sm text-slate-600">{formData.description}</p>
 
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full bg-gray-100 px-2 py-1 text-xs">
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs">
                     {tiers.find((t) => t.id === formData.tierId)?.name || "Tier"}
                   </span>
-                  <span className="rounded-full bg-gray-100 px-2 py-1 text-xs">
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs">
                     {contentType === "mindstamp" ? "Video" : contentType || "Type"}
                   </span>
-                  <span className="rounded-full bg-gray-100 px-2 py-1 text-xs">
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs">
                     {formData.category || "Category"}
                   </span>
                 </div>
 
                 {contentType === "external_link" && formData.externalLink && (
                   <div className="mt-2 truncate text-xs text-blue-600">
-                    🔗 {formData.externalLink}
+                    {formData.externalLink}
                   </div>
                 )}
 
                 {contentType === "mindstamp" && formData.videoUrl && (
-                  <div className="mt-2 truncate text-xs text-purple-600">
-                    🎥 {formData.videoUrl}
+                  <div className="mt-2 truncate text-xs text-indigo-600">
+                    {formData.videoUrl}
                   </div>
                 )}
 
@@ -695,17 +694,17 @@ export default function UploadContent() {
                   contentType !== "wordwall" &&
                   contentType !== "mindstamp" && (
                     <div className="mt-2">
-                      <p className="mb-1 text-xs font-medium text-gray-500">
+                      <p className="mb-1 text-xs font-medium text-slate-500">
                         Files ({uploadedFiles.length}):
                       </p>
                       <div className="space-y-1">
                         {uploadedFiles.slice(0, 3).map((file, i) => (
-                          <div key={i} className="truncate text-xs text-gray-600">
-                            📄 {file.name}
+                          <div key={i} className="truncate text-xs text-slate-600">
+                            {file.name}
                           </div>
                         ))}
                         {uploadedFiles.length > 3 && (
-                          <div className="text-xs text-gray-400">
+                          <div className="text-xs text-slate-400">
                             +{uploadedFiles.length - 3} more
                           </div>
                         )}
@@ -714,8 +713,7 @@ export default function UploadContent() {
                   )}
               </div>
             ) : (
-              <div className="py-8 text-center text-gray-400">
-                <div className="mb-2 text-4xl">👁️</div>
+              <div className="py-8 text-center text-slate-400">
                 <p className="text-sm">Fill in the details to see preview</p>
               </div>
             )}
@@ -730,14 +728,13 @@ function TypeCard({ icon, label, selected, onClick }: any) {
   return (
     <div
       onClick={onClick}
-      className={`cursor-pointer rounded-xl border-2 p-4 text-center transition-all ${
+      className={`cursor-pointer rounded-md border-2 p-4 text-center transition-all ${
         selected
-          ? "border-orange-500 bg-orange-50"
-          : "border-gray-200 hover:border-orange-200 hover:bg-gray-50"
+          ? "border-indigo-500 bg-indigo-50"
+          : "border-slate-200 hover:border-indigo-200 hover:bg-slate-50"
       }`}
     >
-      <div className="mb-2 text-3xl">{icon}</div>
-      <p className={`text-sm font-medium ${selected ? "text-orange-600" : "text-gray-600"}`}>
+      <p className={`text-sm font-medium ${selected ? "text-indigo-600" : "text-slate-600"}`}>
         {label}
       </p>
     </div>

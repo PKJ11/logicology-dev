@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 
 export default function AdminLogin() {
   const [email, setEmail] = useState("");
@@ -31,74 +30,66 @@ export default function AdminLogin() {
       } else {
         setError(data.error || "Invalid credentials");
       }
-    } catch (error) {
+    } catch {
       setError("Login failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const inputClass =
+    "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500";
+
   return (
-    <div className="flex min-h-screen">
-      {/* Left Side - Gradient Background */}
-      <div className="hidden w-1/2 bg-gradient-to-br from-orange-500 to-orange-600 lg:block">
-        <div className="flex h-full flex-col items-center justify-center p-12 text-white">
-          <div className="relative mb-8 h-32 w-64">
-            <Image
-              src="https://ik.imagekit.io/pratik2002/PLAY%20THINKERS%20LOGO%20WHITE%20VERSION.png"
-              alt="Mathology Logo"
-              fill
-              className="object-contain"
-            />
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex items-center justify-center gap-2">
+          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-900 text-sm font-semibold text-white">
+            L
           </div>
-          <h1 className="mb-4 text-4xl font-bold">Welcome Back!</h1>
-          <p className="mb-8 text-center text-lg opacity-90">
-            Manage your content, tiers, and users all in one place.
-          </p>
-          {/* Stats cards remain the same */}
+          <div className="leading-tight">
+            <div className="text-sm font-semibold text-slate-900">Logicology</div>
+            <div className="text-xs text-slate-500">Admin console</div>
+          </div>
         </div>
-      </div>
 
-      {/* Right Side - Login Form */}
-      <div className="flex w-full items-center justify-center p-8 lg:w-1/2">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-center lg:hidden">
-            <div className="relative mx-auto mb-4 h-16 w-48">
-              <Image
-                src="https://ik.imagekit.io/pratik2002/PLAY%20THINKERS%20LOGO%20WHITE%20VERSION.png"
-                alt="Mathology Logo"
-                fill
-                className="object-contain"
-              />
+        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <h1 className="text-lg font-semibold text-slate-900">Sign in</h1>
+          <p className="mb-6 mt-1 text-sm text-slate-500">Use your admin account to continue.</p>
+
+          {error && (
+            <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
             </div>
-          </div>
+          )}
 
-          <h2 className="mb-2 text-3xl font-bold text-gray-900">Admin Login</h2>
-          <p className="mb-8 text-gray-600">Enter your credentials to access the dashboard</p>
-
-          {error && <div className="mb-6 rounded-lg bg-red-50 p-4 text-red-700">{error}</div>}
-
-          <form onSubmit={handleLogin} className="space-y-6">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Email Address</label>
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
+                Email
+              </label>
               <input
+                id="email"
                 type="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
-                placeholder="admin@mathology.com"
+                className={inputClass}
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Password</label>
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
+                Password
+              </label>
               <input
+                id="password"
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
-                placeholder="••••••••"
+                className={inputClass}
                 required
               />
             </div>
@@ -106,16 +97,12 @@ export default function AdminLogin() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 font-semibold text-white shadow-lg shadow-orange-200 transition-all hover:scale-[1.02] hover:shadow-xl disabled:opacity-70"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
             >
-              {isLoading ? (
-                <span className="flex items-center justify-center space-x-2">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>Logging in...</span>
-                </span>
-              ) : (
-                "Sign In"
+              {isLoading && (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
               )}
+              {isLoading ? "Signing in..." : "Sign in"}
             </button>
           </form>
         </div>

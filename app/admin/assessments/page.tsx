@@ -73,8 +73,8 @@ export default function AdminAssessments() {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading assessments...</p>
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+          <p className="mt-4 text-slate-600">Loading assessments...</p>
         </div>
       </div>
     );
@@ -85,15 +85,15 @@ export default function AdminAssessments() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">📝 Assessments</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl font-semibold text-slate-900">Assessments</h1>
+          <p className="mt-2 text-slate-600">
             Total {filteredAssessments.length} assessment
             {filteredAssessments.length !== 1 ? "s" : ""}
           </p>
         </div>
         <Link
           href="/admin/content/upload?type=assessment"
-          className="flex items-center space-x-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-white shadow-lg transition-all hover:scale-105"
+          className="flex items-center space-x-2 rounded-md bg-indigo-600 px-4 py-2 text-white shadow-sm transition-all"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -108,21 +108,21 @@ export default function AdminAssessments() {
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl bg-white p-6 shadow-xl">
+      <div className="rounded-lg bg-white p-6 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <input
             type="text"
             placeholder="Search assessments..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
           />
           <select
             value={selectedTier}
             onChange={(e) =>
               setSelectedTier(e.target.value === "all" ? "all" : Number(e.target.value))
             }
-            className="rounded-xl border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
+            className="rounded-md border border-slate-300 px-4 py-2 focus:border-indigo-500 focus:outline-none"
           >
             <option value="all">All Tiers</option>
             {tiers.map((tier) => (
@@ -136,7 +136,7 @@ export default function AdminAssessments() {
               setSelectedTier("all");
               setSearchQuery("");
             }}
-            className="rounded-xl border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+            className="rounded-md border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-50"
           >
             Clear Filters
           </button>
@@ -148,18 +148,18 @@ export default function AdminAssessments() {
         {filteredAssessments.map((assessment) => (
           <div
             key={assessment._id}
-            className="overflow-hidden rounded-2xl bg-white shadow-xl transition-all hover:shadow-2xl"
+            className="overflow-hidden rounded-lg bg-white shadow-sm transition-all"
           >
             {/* Header */}
             <div
               className={`h-2 w-full ${
                 assessment.tierId === 1
-                  ? "bg-gray-500"
+                  ? "bg-slate-500"
                   : assessment.tierId === 2
                     ? "bg-blue-500"
                     : assessment.tierId === 3
-                      ? "bg-purple-500"
-                      : "bg-orange-500"
+                      ? "bg-indigo-500"
+                      : "bg-indigo-500"
               }`}
             />
 
@@ -167,18 +167,18 @@ export default function AdminAssessments() {
             <div className="p-6">
               <div className="mb-4 flex items-start justify-between">
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900">{assessment.title}</h3>
-                  <p className="mt-1 text-sm text-gray-500">{assessment.category}</p>
+                  <h3 className="text-xl font-bold text-slate-900">{assessment.title}</h3>
+                  <p className="mt-1 text-sm text-slate-500">{assessment.category}</p>
                 </div>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
                     assessment.tierId === 1
-                      ? "bg-gray-500"
+                      ? "bg-slate-500"
                       : assessment.tierId === 2
                         ? "bg-blue-500"
                         : assessment.tierId === 3
-                          ? "bg-purple-500"
-                          : "bg-orange-500"
+                          ? "bg-indigo-500"
+                          : "bg-indigo-500"
                   }`}
                 >
                   {tiers.find((t) => t.id === assessment.tierId)?.name ||
@@ -186,41 +186,41 @@ export default function AdminAssessments() {
                 </span>
               </div>
 
-              <p className="mb-4 line-clamp-2 text-sm text-gray-600">{assessment.description}</p>
+              <p className="mb-4 line-clamp-2 text-sm text-slate-600">{assessment.description}</p>
 
               {/* Stats */}
               <div className="mb-4 grid grid-cols-3 gap-2">
-                <div className="rounded-xl bg-gray-50 p-2 text-center">
-                  <div className="text-lg font-bold text-gray-900">10</div>
-                  <div className="text-xs text-gray-500">Questions</div>
+                <div className="rounded-md bg-slate-50 p-2 text-center">
+                  <div className="text-lg font-bold text-slate-900">10</div>
+                  <div className="text-xs text-slate-500">Questions</div>
                 </div>
-                <div className="rounded-xl bg-gray-50 p-2 text-center">
-                  <div className="text-lg font-bold text-gray-900">30min</div>
-                  <div className="text-xs text-gray-500">Duration</div>
+                <div className="rounded-md bg-slate-50 p-2 text-center">
+                  <div className="text-lg font-bold text-slate-900">30min</div>
+                  <div className="text-xs text-slate-500">Duration</div>
                 </div>
-                <div className="rounded-xl bg-gray-50 p-2 text-center">
-                  <div className="text-lg font-bold text-gray-900">75%</div>
-                  <div className="text-xs text-gray-500">Pass Rate</div>
+                <div className="rounded-md bg-slate-50 p-2 text-center">
+                  <div className="text-lg font-bold text-slate-900">75%</div>
+                  <div className="text-xs text-slate-500">Pass Rate</div>
                 </div>
               </div>
 
               {/* Actions */}
               <div className="flex gap-2">
-                <button className="flex-1 rounded-xl bg-orange-500 py-2 text-sm font-medium text-white hover:bg-orange-600">
-                  📝 Preview
+                <button className="flex-1 rounded-md bg-indigo-500 py-2 text-sm font-medium text-white hover:bg-indigo-600">
+                  Preview
                 </button>
                 <Link
                   href={`/admin/content/edit/${assessment._id}`}
-                  className="flex-1 rounded-xl bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
+                  className="flex-1 rounded-md bg-blue-500 py-2 text-center text-sm font-medium text-white hover:bg-blue-600"
                 >
-                  ✏️ Edit
+                  Edit
                 </Link>
               </div>
 
               {/* Results Summary */}
-              <div className="mt-4 border-t border-gray-100 pt-4">
+              <div className="mt-4 border-t border-slate-100 pt-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Attempts: 156</span>
+                  <span className="text-slate-600">Attempts: 156</span>
                   <span className="text-green-600">Avg. Score: 82%</span>
                 </div>
               </div>
