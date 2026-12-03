@@ -1,19 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import nodemailer from "nodemailer";
+import { escapeHtml, rateLimit } from "@/lib/security";
 
-const MONGO_URI = process.env.MONGODB_URI || "mongodb+srv://pratikkumarjhavnit:pratik11@cluster0.2gksooz.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
+const MONGO_URI =
+  process.env.MONGODB_URI ||
+  "mongodb+srv://pratikkumarjhavnit:pratik11@cluster0.2gksooz.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
 const DB_NAME = "logicology";
 const COLLECTION = "bundle_enquiries";
 
 export async function POST(req: NextRequest) {
-  const { volume, phone, email, city, quantity } = await req.json();
+  // 5 enquiries per IP per hour (each one sends 2 emails).
+  const limited = rateLimit(req, "bundle-enquiry", { limit: 5, windowMs: 60 * 60_000 });
+  if (limited) return limited;
 
-  if (!volume || !phone || !email || !city || !quantity) {
-    return NextResponse.json(
-      { success: false, error: "Missing required fields" },
-      { status: 400 }
-    );
+  const body = await req.json();
+  const str = (v: unknown, max: number) =>
+    typeof v === "string" || typeof v === "number" ? String(v).trim().slice(0, max) : "";
+  const raw = {
+    volume: str(body.volume, 100),
+    phone: str(body.phone, 20),
+    email: str(body.email, 200),
+    city: str(body.city, 100),
+    quantity: str(body.quantity, 10),
+  };
+
+  // Escaped copies for the HTML emails (visitor text must not become HTML/links).
+  const volume = escapeHtml(raw.volume);
+  const phone = escapeHtml(raw.phone);
+  const email = raw.email;
+  const city = escapeHtml(raw.city);
+  const quantity = escapeHtml(raw.quantity);
+
+  if (!volume || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !city || !quantity) {
+    return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 });
   }
 
   // Save to MongoDB
@@ -23,19 +43,13 @@ export async function POST(req: NextRequest) {
     const db = client.db(DB_NAME);
     const col = db.collection(COLLECTION);
     await col.insertOne({
-      volume,
-      phone,
-      email,
-      city,
-      quantity,
+      ...raw,
       createdAt: new Date(),
     });
     await client.close();
   } catch (err: any) {
-    return NextResponse.json(
-      { success: false, error: err?.message || "DB error" },
-      { status: 500 }
-    );
+    console.error("[api/bundle-enquiry]", err);
+    return NextResponse.json({ success: false, error: "DB error" }, { status: 500 });
   }
 
   // Email configuration
@@ -108,6 +122,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error("[api/bundle-enquiry]", error);
+    return NextResponse.json({ success: false, error: "Something went wrong" }, { status: 500 });
   }
 }

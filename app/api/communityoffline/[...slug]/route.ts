@@ -20,6 +20,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { MongoClient, Db } from "mongodb";
 import jwt from "jsonwebtoken";
+import { verifyAdmin } from "@/app/lib/admin-auth";
+import { rateLimit } from "@/lib/security";
+import { verifyFirebasePhoneToken } from "@/lib/firebase-token";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Config
@@ -72,13 +75,28 @@ function attachJwtCookie(res: NextResponse, phone: string): NextResponse {
   return res;
 }
 
+/** Admin actions require a logged-in site admin (/admin/login sets the admin_session cookie). */
+async function isSiteAdmin(req: NextRequest): Promise<boolean> {
+  return (await verifyAdmin(req)) !== null;
+}
+
+/** Hide other people's phone numbers in bookedSeats; keep seat count and the caller's own seat. */
+function maskSeats(session: any, phone: string | null) {
+  return {
+    ...session,
+    bookedSeats: (session.bookedSeats ?? []).map((p: string) =>
+      phone && p === phone ? p : "taken"
+    ),
+  };
+}
+
 /** Verify the JWT cookie and return the phone, or null on failure */
 function verifyJwtCookie(req: NextRequest): string | null {
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { phone: string };
-    return payload.phone;
+    const payload = jwt.verify(token, JWT_SECRET) as { phone: unknown };
+    return typeof payload.phone === "string" ? payload.phone : null;
   } catch {
     return null;
   }
@@ -111,11 +129,14 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
     const onlyActive = req.nextUrl.searchParams.get("active") === "true";
     const filter = onlyActive ? { isActive: true } : {};
     const sessions = await database.collection("sessions").find(filter).sort({ date: 1 }).toArray();
-    return ok(sessions);
+    if (await isSiteAdmin(req)) return ok(sessions);
+    const phone = verifyJwtCookie(req);
+    return ok(sessions.map((s) => maskSeats(s, phone)));
   }
 
   // ── GET /api/communityoffline/users ───────────────────────────────────────
   if (resource === "users") {
+    if (!(await isSiteAdmin(req))) return err("Unauthorized", 401);
     const users = await database.collection("users").find({}).sort({ tokens: -1 }).toArray();
     return ok(users);
   }
@@ -134,8 +155,15 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
 
   // ── POST /api/communityoffline/auth — login / upsert user + issue JWT ─────
   if (resource === "auth") {
-    const { phone } = body;
-    if (!phone) return err("phone required");
+    const limited = rateLimit(req, "community-login", { limit: 10, windowMs: 15 * 60_000 });
+    if (limited) return limited;
+
+    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    if (!/^\+?\d{10,13}$/.test(phone)) return err("Valid phone number required");
+
+    // The phone must be proven by the Firebase OTP sign-in (ID token), not just claimed.
+    const verifiedPhone = await verifyFirebasePhoneToken(body.idToken);
+    if (!verifiedPhone || verifiedPhone !== phone) return err("Phone verification failed", 401);
 
     let user: any = await database.collection("users").findOne({ phone });
     if (!user) {
@@ -156,6 +184,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
 
   // ── POST /api/communityoffline/user/tokens — admin: adjust tokens ─────────
   if (resource === "user" && sub === "tokens") {
+    if (!(await isSiteAdmin(req))) return err("Unauthorized", 401);
     const { phone, amount } = body;
     if (!phone || amount == null) return err("phone and amount required");
     await database.collection("users").updateOne({ phone }, { $inc: { tokens: Number(amount) } });
@@ -165,6 +194,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
 
   // ── POST /api/communityoffline/sessions — admin: create session ───────────
   if (resource === "sessions") {
+    if (!(await isSiteAdmin(req))) return err("Unauthorized", 401);
     const { title, date, time, venue, description, totalSeats } = body;
     if (!title || !date || !time || !venue) return err("title, date, time, venue required");
     const session = {
@@ -189,7 +219,8 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     if (!phone) return err("Unauthorized — please log in again", 401);
 
     const { sessionId } = body;
-    if (!sessionId) return err("sessionId required");
+    if (typeof sessionId !== "string" || !ObjectId.isValid(sessionId))
+      return err("sessionId required");
 
     const session = await database.collection("sessions").findOne({ _id: new ObjectId(sessionId) });
     if (!session) return err("Session not found", 404);
@@ -223,7 +254,8 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     if (!phone) return err("Unauthorized — please log in again", 401);
 
     const { sessionId } = body;
-    if (!sessionId) return err("sessionId required");
+    if (typeof sessionId !== "string" || !ObjectId.isValid(sessionId))
+      return err("sessionId required");
 
     const session = await database.collection("sessions").findOne({ _id: new ObjectId(sessionId) });
     if (!session) return err("Session not found", 404);
@@ -258,6 +290,8 @@ export async function PUT(req: NextRequest, { params }: { params: { slug: string
   const database = await getDb();
   const [resource, id] = params.slug ?? [];
   if (resource !== "sessions" || !id) return err("Not found", 404);
+  if (!(await isSiteAdmin(req))) return err("Unauthorized", 401);
+  if (!ObjectId.isValid(id)) return err("Invalid id");
 
   const body = await req.json();
   const update: Record<string, unknown> = {};
@@ -297,6 +331,8 @@ export async function DELETE(req: NextRequest, { params }: { params: { slug: str
 
   // ── DELETE /api/communityoffline/sessions/:id — admin: delete session ─────
   if (resource !== "sessions" || !id) return err("Not found", 404);
+  if (!(await isSiteAdmin(req))) return err("Unauthorized", 401);
+  if (!ObjectId.isValid(id)) return err("Invalid id");
   await database.collection("sessions").deleteOne({ _id: new ObjectId(id) });
   return ok({ success: true });
 }

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import {
@@ -37,14 +38,14 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Board management error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to get board stats" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to get board stats" }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     await dbConnect();
 
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("Board management error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to perform board management action" },
+      { error: "Failed to perform board management action" },
       { status: 500 }
     );
   }

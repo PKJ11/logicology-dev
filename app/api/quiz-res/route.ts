@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 // app/api/quiz-res/route.ts
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
@@ -172,6 +173,9 @@ export async function GET(request: Request) {
 
 // POST save quiz response
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "quiz-res-post", { limit: 60, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     await connectDB();
     const body = await request.json();

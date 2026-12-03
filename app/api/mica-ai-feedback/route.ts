@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 
@@ -7,6 +8,9 @@ const DB_NAME = "logicology";
 const COLLECTION = "ba-test-result";
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "mica-ai-feedback-post", { limit: 20, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   const data = await req.json();
   try {
     const client = new MongoClient(MONGO_URI);
@@ -17,9 +21,7 @@ export async function POST(req: NextRequest) {
     await client.close();
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    return NextResponse.json(
-      { success: false, error: err?.message || "DB error" },
-      { status: 500 }
-    );
+    console.error("[api/mica-ai-feedback]", err);
+    return NextResponse.json({ success: false, error: "DB error" }, { status: 500 });
   }
 }

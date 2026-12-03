@@ -1,17 +1,18 @@
 // app/api/validate-promo-code/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimit } from "@/lib/security";
 
 interface PriceTier {
   matchAmount: number; // the base price this tier applies to
-  finalPrice: number;  // the price after the promo is applied
+  finalPrice: number; // the price after the promo is applied
 }
 
 interface PromoCodeDetails {
   type: "percentage" | "fixed" | "price_tiers";
-  discount?: number;          // used for percentage / fixed
+  discount?: number; // used for percentage / fixed
   minAmount: number;
-  maxDiscount?: number;       // used for percentage
-  tiers?: PriceTier[];        // used for price_tiers
+  maxDiscount?: number; // used for percentage
+  tiers?: PriceTier[]; // used for price_tiers
 }
 
 interface PromoCodeResponse {
@@ -29,27 +30,27 @@ interface PromoCodeResponse {
 
 const PROMO_CODES: Record<string, PromoCodeDetails> = {
   // 10% off with minimum order of ₹500
-  LOGIC10: { 
-    discount: 10, 
-    type: "percentage", 
+  LOGIC10: {
+    discount: 10,
+    type: "percentage",
     minAmount: 500,
-    maxDiscount: 5000 // maximum discount of ₹5,000
+    maxDiscount: 5000, // maximum discount of ₹5,000
   },
 
   // 20% off with minimum order of ₹1000
-  REPEAT20: { 
-    discount: 20, 
-    type: "percentage", 
+  REPEAT20: {
+    discount: 20,
+    type: "percentage",
     minAmount: 1000,
-    maxDiscount: 5000 // maximum discount of ₹5,000
+    maxDiscount: 5000, // maximum discount of ₹5,000
   },
 
   // 20% off with minimum order of ₹500 (existing code)
-  LAUNCH20: { 
-    discount: 20, 
-    type: "percentage", 
-    minAmount: 500, 
-    maxDiscount: 5000 
+  LAUNCH20: {
+    discount: 20,
+    type: "percentage",
+    minAmount: 500,
+    maxDiscount: 5000,
   },
 
   // Swanil Foundation exclusive: snaps ₹249 books to ₹180, and the ₹999
@@ -78,10 +79,14 @@ const PROMO_CODES: Record<string, PromoCodeDetails> = {
 const TOLERANCE = 1; // rupees, to absorb any rounding
 
 export async function POST(request: NextRequest) {
+  // Stop brute-forcing promo codes: 20 checks per IP per 15 minutes.
+  const limited = rateLimit(request, "promo-code", { limit: 20, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     const { promoCode, cartTotal } = await request.json();
 
-    if (!promoCode) {
+    if (!promoCode || typeof promoCode !== "string" || promoCode.length > 50) {
       return NextResponse.json(
         { success: false, message: "Promo code is required" },
         { status: 400 }
@@ -116,9 +121,7 @@ export async function POST(request: NextRequest) {
     } else if (promo.type === "fixed") {
       discountAmount = promo.discount ?? 0;
     } else if (promo.type === "price_tiers") {
-      const tier = promo.tiers?.find(
-        (t) => Math.abs(t.matchAmount - cartTotal) <= TOLERANCE
-      );
+      const tier = promo.tiers?.find((t) => Math.abs(t.matchAmount - cartTotal) <= TOLERANCE);
 
       if (!tier) {
         return NextResponse.json(

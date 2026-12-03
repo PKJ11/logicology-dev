@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 
@@ -8,6 +9,9 @@ const DB_NAME = process.env.MONGO_DB_NAME || "logicology";
 const COLLECTION = "orders";
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "save-order-info-post", { limit: 30, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     const data = await req.json();
 
@@ -42,9 +46,7 @@ export async function POST(req: NextRequest) {
     await client.close();
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    return NextResponse.json(
-      { success: false, error: err?.message || "Unknown error" },
-      { status: 500 }
-    );
+    console.error("[api/save-order-info]", err);
+    return NextResponse.json({ success: false, error: "Unknown error" }, { status: 500 });
   }
 }

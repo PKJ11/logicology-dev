@@ -79,8 +79,33 @@ app.prepare().then(() => {
 
   const io = new SocketIOServer(httpServer, {
     path: "/api/socket",
-    cors: { origin: "*", methods: ["GET", "POST"] },
+    // Only our own site may open socket connections (plus localhost while developing).
+    cors: {
+      origin: dev
+        ? ["http://localhost:3000"]
+        : ["https://www.logicology.in", "https://logicology.in"],
+      methods: ["GET", "POST"],
+    },
+    maxHttpBufferSize: 10_000, // game messages are tiny
   });
+
+  const GAME_MODES: GameMode[] = ["free-for-all", "first-click", "race"];
+  const cleanName = (v: unknown) =>
+    (typeof v === "string" ? v.trim().slice(0, 30) : "") || "Player";
+
+  /**
+   * Wrap socket handlers: a malformed payload (or any bug) must never throw out of the handler,
+   * because an uncaught exception there crashes the whole server.
+   */
+  const safe =
+    <A extends any[]>(fn: (...args: A) => void) =>
+    (...args: A) => {
+      try {
+        fn(...args);
+      } catch (error) {
+        console.error("socket handler error:", error);
+      }
+    };
 
   // ── Helpers ──
 
@@ -140,15 +165,15 @@ app.prepare().then(() => {
 
     socket.on(
       "room:create",
-      ({
-        playerName,
-        mode,
-        totalRounds,
-      }: {
-        playerName: string;
-        mode: GameMode;
-        totalRounds: number;
-      }) => {
+      safe((payload: { playerName?: unknown; mode?: unknown; totalRounds?: unknown } = {}) => {
+        if (socket.data.roomId && rooms.has(socket.data.roomId)) return; // one room per socket
+        const playerName = cleanName(payload?.playerName);
+        const mode: GameMode = GAME_MODES.includes(payload?.mode as GameMode)
+          ? (payload.mode as GameMode)
+          : "free-for-all";
+        const rounds = Number(payload?.totalRounds);
+        const totalRounds = Number.isInteger(rounds) && rounds >= 1 && rounds <= 50 ? rounds : 10;
+
         const roomId = generateRoomId();
         const player: Player = {
           id: socket.id,
@@ -166,62 +191,76 @@ app.prepare().then(() => {
           roundStartedAt: null,
           roundWon: false,
           roundNum: 1,
-          totalRounds: totalRounds ?? 10,
+          totalRounds,
         });
         socket.join(roomId);
         socket.data.roomId = roomId;
         socket.emit("room:created", { roomId, playerId: socket.id });
         broadcastRoom(roomId);
-      }
+      })
     );
 
-    socket.on("room:join", ({ roomId, playerName }: { roomId: string; playerName: string }) => {
-      const id = roomId.toUpperCase();
-      const room = rooms.get(id);
-      if (!room) {
-        socket.emit("error", { message: "Room not found" });
-        return;
-      }
-      if (room.players.length >= 4) {
-        socket.emit("error", { message: "Room is full" });
-        return;
-      }
-      if (room.status !== "waiting") {
-        socket.emit("error", { message: "Game already started" });
-        return;
-      }
-      const player: Player = {
-        id: socket.id,
-        name: playerName,
-        score: 0,
-        color: PLAYER_COLORS[room.players.length % PLAYER_COLORS.length],
-      };
-      room.players.push(player);
-      socket.join(id);
-      socket.data.roomId = id;
-      socket.emit("room:joined", { roomId: id, playerId: socket.id });
-      broadcastRoom(id);
-    });
+    socket.on(
+      "room:join",
+      safe((payload: { roomId?: unknown; playerName?: unknown } = {}) => {
+        if (typeof payload?.roomId !== "string") {
+          socket.emit("error", { message: "Room not found" });
+          return;
+        }
+        if (socket.data.roomId && rooms.has(socket.data.roomId)) return; // already in a room
+        const id = payload.roomId.toUpperCase().slice(0, 12);
+        const playerName = cleanName(payload?.playerName);
+        const room = rooms.get(id);
+        if (!room) {
+          socket.emit("error", { message: "Room not found" });
+          return;
+        }
+        if (room.players.length >= 4) {
+          socket.emit("error", { message: "Room is full" });
+          return;
+        }
+        if (room.status !== "waiting") {
+          socket.emit("error", { message: "Game already started" });
+          return;
+        }
+        const player: Player = {
+          id: socket.id,
+          name: playerName,
+          score: 0,
+          color: PLAYER_COLORS[room.players.length % PLAYER_COLORS.length],
+        };
+        room.players.push(player);
+        socket.join(id);
+        socket.data.roomId = id;
+        socket.emit("room:joined", { roomId: id, playerId: socket.id });
+        broadcastRoom(id);
+      })
+    );
 
-    socket.on("game:start", () => {
-      const roomId = socket.data.roomId;
-      const room = rooms.get(roomId);
-      if (!room || room.host !== socket.id) return;
-      if (room.players.length < 2) {
-        socket.emit("error", { message: "Need at least 2 players" });
-        return;
-      }
-      room.status = "playing";
-      room.roundNum = 1;
-      room.players.forEach((p) => (p.score = 0));
-      broadcastRoom(roomId);
-      io.to(roomId).emit("game:started");
-      startRound(roomId);
-    });
+    socket.on(
+      "game:start",
+      safe(() => {
+        const roomId = socket.data.roomId;
+        const room = rooms.get(roomId);
+        if (!room || room.host !== socket.id) return;
+        if (room.players.length < 2) {
+          socket.emit("error", { message: "Need at least 2 players" });
+          return;
+        }
+        room.status = "playing";
+        room.roundNum = 1;
+        room.players.forEach((p) => (p.score = 0));
+        broadcastRoom(roomId);
+        io.to(roomId).emit("game:started");
+        startRound(roomId);
+      })
+    );
 
     socket.on(
       "country:click",
-      ({ countryCode, countryName }: { countryCode: string; countryName: string }) => {
+      safe((payload: { countryCode?: unknown; countryName?: unknown } = {}) => {
+        const countryCode = typeof payload?.countryCode === "string" ? payload.countryCode : "";
+        const countryName = typeof payload?.countryName === "string" ? payload.countryName : "";
         const roomId = socket.data.roomId;
         const room = rooms.get(roomId);
         if (!room || room.status !== "playing" || !room.currentCountry) return;
@@ -294,7 +333,7 @@ app.prepare().then(() => {
           broadcastRoom(roomId);
           advanceRound(roomId);
         }
-      }
+      })
     );
 
     socket.on("disconnect", () => {

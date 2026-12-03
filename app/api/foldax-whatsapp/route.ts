@@ -1,7 +1,11 @@
-import { NextResponse } from "next/server";
+import { requireAdmin } from "@/app/lib/admin-auth";
+import { NextResponse, NextRequest } from "next/server";
 import { sendWhatsAppTemplate } from "@/lib/notifications/whatsapp-service";
 
 export async function POST(req: Request) {
+  const guard = await requireAdmin(req as NextRequest);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { name, phone } = await req.json();
     if (!name || !phone) {

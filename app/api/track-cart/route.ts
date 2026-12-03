@@ -1,3 +1,5 @@
+import { rateLimit } from "@/lib/security";
+import { requireAdmin } from "@/app/lib/admin-auth";
 // NEW FILE → app/api/track-cart/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
@@ -25,6 +27,9 @@ const COLLECTION = "cart_events";
  * History array keeps full audit trail of every action.
  */
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "track-cart-post", { limit: 300, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { rzpDeviceId, cart, action, changedItem, userInfo } = body;
@@ -77,7 +82,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error("track-cart error:", err);
-    return NextResponse.json({ error: err?.message || "Unknown error" }, { status: 500 });
+    return NextResponse.json({ error: "Unknown error" }, { status: 500 });
   }
 }
 
@@ -86,6 +91,9 @@ export async function POST(req: NextRequest) {
  *                  OR ?phone=9876543210
  */
 export async function GET(req: NextRequest) {
+  const guard = await requireAdmin(req);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { searchParams } = new URL(req.url);
     const rzpDeviceId = searchParams.get("rzpDeviceId");
@@ -104,6 +112,6 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ success: true, record });
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Unknown error" }, { status: 500 });
+    return NextResponse.json({ error: "Unknown error" }, { status: 500 });
   }
 }

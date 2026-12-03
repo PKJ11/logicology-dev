@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 
@@ -9,6 +10,12 @@ const COLLECTION = "registrations";
 
 // ── POST: Save registration ───────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "save-summer-camp-registration-post", {
+    limit: 20,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const data = await req.json();
 
@@ -31,10 +38,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     console.error("Save summer camp registration error:", err);
-    return NextResponse.json(
-      { success: false, error: err?.message || "Unknown error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Unknown error" }, { status: 500 });
   }
 }
 
@@ -85,9 +89,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, registration: doc });
   } catch (err: any) {
     console.error("Fetch registration error:", err);
-    return NextResponse.json(
-      { success: false, error: err?.message || "Unknown error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Unknown error" }, { status: 500 });
   }
 }

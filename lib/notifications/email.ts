@@ -36,8 +36,8 @@ export async function sendEmail({ to, subject, html, cc, pdfUrl }: EmailMessage)
     mailOptions.cc = cc;
   }
 
-  // Attach PDF if available
-  if (pdfUrl) {
+  // Attach PDF if available. Only https URLs: nodemailer's `path` would otherwise read local server files.
+  if (pdfUrl && /^https:\/\//i.test(pdfUrl)) {
     mailOptions.attachments = [
       {
         filename: "GST-Invoice.pdf",

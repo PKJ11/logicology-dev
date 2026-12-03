@@ -1,10 +1,14 @@
-import { NextResponse } from "next/server";
+import { requireAdmin } from "@/app/lib/admin-auth";
+import { NextResponse, NextRequest } from "next/server";
 
 // This is a placeholder SMS sending API endpoint.
 // For production,  with a real SMS gintegrateateway (e.g., Twilio, MSG91, Textlocal).
 // Free SMS sending is not available for production use; gateways may offer trial credits.
 
 export async function POST(request: Request) {
+  const guard = await requireAdmin(request as NextRequest);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { phone, message } = await request.json();
     // Simulate SMS sending (for development/testing only)

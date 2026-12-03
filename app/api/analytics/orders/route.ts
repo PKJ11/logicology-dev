@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/analytics/orders/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
@@ -10,6 +11,9 @@ const DB_NAME = process.env.MONGO_DB_NAME || "logicology";
 const COLLECTION = "orders";
 
 export async function GET(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   const searchParams = request.nextUrl.searchParams;
   const range = searchParams.get("range") || "7days";
   const limit = Math.min(Number(searchParams.get("limit")) || 50, 200);

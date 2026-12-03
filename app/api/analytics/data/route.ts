@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/analytics/data/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { google } from "googleapis";
@@ -39,6 +40,9 @@ MFosW29NvFLcJf24GSqihEE=
 };
 
 export async function GET(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   const searchParams = request.nextUrl.searchParams;
   const range = searchParams.get("range") || "7days";
   try {
@@ -295,4 +299,3 @@ function calculateConversionRate(conversions: string, sessions: string): number 
   const sess = Number(sessions) || 1;
   return (conv / sess) * 100;
 }
-

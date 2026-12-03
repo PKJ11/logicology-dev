@@ -1,6 +1,29 @@
+// Security headers sent with every response. These do not change how pages look.
+// A full Content-Security-Policy (script/style sources) is not set yet because the site loads
+// GA, Meta Pixel, Razorpay, Firebase reCAPTCHA and YouTube; only the safe directives are used.
+const securityHeaders = [
+  { key: "X-Frame-Options", value: "SAMEORIGIN" }, // block clickjacking from other sites
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+  },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+  },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: false,
+  poweredByHeader: false,
+
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
@@ -29,7 +52,11 @@ const nextConfig = {
 
       // Duplicate Logicoland URLs → the single Logicoland product page.
       { source: "/books/logicoland", destination: "/books/logicoland-series", permanent: true },
-      { source: "/books/logicoland-volume-1", destination: "/books/logicoland-series", permanent: true },
+      {
+        source: "/books/logicoland-volume-1",
+        destination: "/books/logicoland-series",
+        permanent: true,
+      },
       { source: "/logicoland-volume-1", destination: "/books/logicoland-series", permanent: true },
 
       // Renamed team page (camelCase → lowercase).

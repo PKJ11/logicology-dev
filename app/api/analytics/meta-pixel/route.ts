@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/analytics/meta-pixel/route.ts
 import { NextRequest, NextResponse } from "next/server";
 
@@ -7,6 +8,9 @@ const ACCESS_TOKEN =
   "EAAJRXssyU4EBPqlK8EtzUL40TfOpm8ZCwYipqbopcq1ZCZAZBumfb69KneYA18AloSabS5ZCiHP1bbNgDprjo5kHZACwSoanjbZBs4I46pasackLpf0YSLWEQvG1Ciz1t2ZAGnAvsZAGFNm3pequZCBRo8zUCQcReBZC7LfcxQ9xRO4EZBnYVsZAbzCrvxV296fJRCYGZAjQZDZD";
 
 export async function GET(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   const searchParams = request.nextUrl.searchParams;
   const range = searchParams.get("range") || "7days";
 

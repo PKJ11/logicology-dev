@@ -1,8 +1,15 @@
+import { rateLimit } from "@/lib/security";
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/app/models/User";
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, "primetime-register-post", {
+    limit: 10,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   try {
     await dbConnect();
 
@@ -57,6 +64,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Registration error:", error);
-    return NextResponse.json({ error: error.message || "Registration failed" }, { status: 500 });
+    return NextResponse.json({ error: "Registration failed" }, { status: 500 });
   }
 }

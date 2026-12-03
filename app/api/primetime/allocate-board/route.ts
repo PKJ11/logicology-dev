@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import BoardAllocation from "@/app/models/BoardAllocation";
@@ -5,6 +6,12 @@ import User from "@/app/models/User";
 import mongoose from "mongoose";
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, "primetime-allocate-board-post", {
+    limit: 20,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   try {
     await dbConnect();
 
@@ -147,10 +154,7 @@ export async function POST(request: NextRequest) {
     console.error("Stack:", error.stack);
     console.error("=== End Error ===");
 
-    return NextResponse.json(
-      { error: error.message || "Failed to allocate board" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to allocate board" }, { status: 500 });
   }
 }
 

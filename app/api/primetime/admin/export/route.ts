@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/primetime/admin/export/route.ts - No external dependencies
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
@@ -30,6 +31,9 @@ const convertToCSV = (data: any[]): string => {
 };
 
 export async function GET(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     await dbConnect();
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { safeEqual } from "@/lib/security";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
       .update(body.toString())
       .digest("hex");
 
-    const isValid = expectedSignature === signature;
+    const isValid = safeEqual(expectedSignature, signature);
 
     return NextResponse.json({
       valid: isValid,
@@ -19,6 +20,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Error verifying payment:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Something went wrong" }, { status: 500 });
   }
 }

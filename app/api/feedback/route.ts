@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import nodemailer from "nodemailer";
+import { escapeHtml, rateLimit } from "@/lib/security";
 
 const MONGO_URI =
   "mongodb+srv://pratikkumarjhavnit:pratik11@cluster0.2gksooz.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
@@ -8,11 +9,28 @@ const DB_NAME = "logicology";
 const COLLECTION = "feedback";
 
 export async function POST(req: NextRequest) {
-  const { name, email, phone, feedback, message } = await req.json();
+  // 5 feedback submissions per IP per hour (each one sends 2 emails).
+  const limited = rateLimit(req, "feedback", { limit: 5, windowMs: 60 * 60_000 });
+  if (limited) return limited;
 
+  const body = await req.json();
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
   // Use feedback field if available, otherwise use message field
-  const feedbackText = feedback || message;
-  const phoneNumber = phone || "Not provided";
+  const raw = {
+    name: str(body.name, 100),
+    email: str(body.email, 200),
+    phone: str(body.phone, 20) || "Not provided",
+    feedback: str(body.feedback, 5000) || str(body.message, 5000),
+  };
+  if (!raw.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.email) || !raw.feedback) {
+    return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 });
+  }
+
+  // Escaped copies for the HTML emails (visitor text must not become HTML/links).
+  const name = escapeHtml(raw.name);
+  const email = raw.email;
+  const phoneNumber = escapeHtml(raw.phone);
+  const feedbackText = escapeHtml(raw.feedback);
 
   // Save to MongoDB
   try {
@@ -21,18 +39,16 @@ export async function POST(req: NextRequest) {
     const db = client.db(DB_NAME);
     const col = db.collection(COLLECTION);
     await col.insertOne({
-      name,
-      email,
-      phone: phoneNumber,
-      feedback: feedbackText,
+      name: raw.name,
+      email: raw.email,
+      phone: raw.phone,
+      feedback: raw.feedback,
       createdAt: new Date(),
     });
     await client.close();
   } catch (err: any) {
-    return NextResponse.json(
-      { success: false, error: err?.message || "DB error" },
-      { status: 500 }
-    );
+    console.error("[api/feedback]", err);
+    return NextResponse.json({ success: false, error: "DB error" }, { status: 500 });
   }
 
   // Email configuration
@@ -116,6 +132,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error("[api/feedback]", error);
+    return NextResponse.json({ success: false, error: "Something went wrong" }, { status: 500 });
   }
 }

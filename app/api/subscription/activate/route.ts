@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import { razorpay } from "@/lib/razorpay";
+import { safeEqual } from "@/lib/security";
 
 const MONGO_URI =
   process.env.MONGO_URI ||
@@ -49,10 +51,16 @@ export async function POST(req: NextRequest) {
       razorpay_order_id,
       razorpay_signature,
       tierId,
-      amount,
       isUpgrade = false,
       currentTierId,
     } = await req.json();
+
+    if (typeof razorpay_order_id !== "string" || typeof razorpay_payment_id !== "string") {
+      return NextResponse.json(
+        { success: false, error: "Missing payment details" },
+        { status: 400 }
+      );
+    }
 
     // Verify payment signature
     const body = razorpay_order_id + "|" + razorpay_payment_id;
@@ -61,8 +69,19 @@ export async function POST(req: NextRequest) {
       .update(body.toString())
       .digest("hex");
 
-    if (expectedSignature !== razorpay_signature) {
+    if (!safeEqual(expectedSignature, razorpay_signature)) {
       return NextResponse.json({ success: false, error: "Invalid signature" }, { status: 400 });
+    }
+
+    // The amount actually paid comes from Razorpay, never from the browser,
+    // and the order must have been created for this tier.
+    const order: any = await razorpay.orders.fetch(razorpay_order_id);
+    const amount = Number(order?.amount_paid || order?.amount || 0) / 100; // rupees
+    if (String(order?.notes?.tierId ?? "") !== String(tierId)) {
+      return NextResponse.json(
+        { success: false, error: "Order does not match tier" },
+        { status: 400 }
+      );
     }
 
     // Connect to MongoDB
@@ -71,6 +90,12 @@ export async function POST(req: NextRequest) {
     const db = client.db(DB_NAME);
     const subscriptions = db.collection("subscriptions");
     const payments = db.collection("payments");
+
+    // A payment can only be used once.
+    if (await payments.findOne({ paymentId: razorpay_payment_id })) {
+      await client.close();
+      return NextResponse.json({ success: false, error: "Payment already used" }, { status: 400 });
+    }
 
     // Get current date and month range
     const now = new Date();
@@ -136,6 +161,16 @@ export async function POST(req: NextRequest) {
 
       await subscriptions.updateOne({ _id: existingSubscription._id }, { $set: subscription });
     } else {
+      // New subscription: the paid amount must cover the tier price.
+      const tier = await db.collection("tiers").findOne({ id: Number(tierId) });
+      if (!tier || amount + 1 < Number(tier.price)) {
+        await client.close();
+        return NextResponse.json(
+          { success: false, error: "Invalid payment amount" },
+          { status: 400 }
+        );
+      }
+
       // New subscription for the month
       subscription = {
         userId: decoded.userId,
@@ -179,6 +214,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Error activating subscription:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Could not activate subscription" },
+      { status: 500 }
+    );
   }
 }

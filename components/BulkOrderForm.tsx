@@ -79,8 +79,9 @@ export default function BulkOrderForm() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               _id: dbData._id,
-              paid: true,
-              paymentId: response.razorpay_payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
             }),
           });
           setSuccess(true);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
+import { rateLimit } from "@/lib/security";
 import jwt from "jsonwebtoken";
 
 const MONGO_URI =
@@ -9,7 +10,13 @@ const COLLECTION = "community";
 const JWT_SECRET = process.env.JWT_SECRET || "your-jwt-secret";
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "community-user-login", { limit: 20, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   const { phone } = await req.json();
+  if (typeof phone !== "string" || !/^\d{10}$/.test(phone)) {
+    return NextResponse.json({ success: false, message: "Invalid phone number" }, { status: 400 });
+  }
 
   try {
     const client = new MongoClient(MONGO_URI);
@@ -46,6 +53,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error("community-user-login error:", error);
+    return NextResponse.json({ success: false, error: "Request failed" }, { status: 500 });
   }
 }

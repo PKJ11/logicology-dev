@@ -1,9 +1,11 @@
+import { rateLimit } from "@/lib/security";
 // app/api/primetime/create-order/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import crypto from "crypto";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/app/models/User";
+import { PRIMETIME_FEE_PAISE } from "@/lib/primetime-fee";
 
 // Use provided credentials directly
 const RAZORPAY_KEY_ID = "rzp_live_RNIwt54hh7eqmk";
@@ -16,12 +18,18 @@ const razorpayInstance = new Razorpay({
 });
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, "primetime-create-order-post", {
+    limit: 20,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   try {
     await dbConnect();
 
-    const { userId, amount = 100 } = await request.json();
+    const { userId } = await request.json();
 
-    if (!userId) {
+    if (typeof userId !== "string" || !/^[a-f0-9]{24}$/i.test(userId)) {
       return NextResponse.json({ success: false, error: "User ID is required" }, { status: 400 });
     }
 
@@ -49,7 +57,7 @@ export async function POST(request: NextRequest) {
 
     // Create order options
     const options = {
-      amount: amount * 100, // Convert to paise (100 INR = 10000 paise)
+      amount: PRIMETIME_FEE_PAISE,
       currency: "INR",
       receipt: `receipt_${userId}_${Date.now()}`,
       notes: {

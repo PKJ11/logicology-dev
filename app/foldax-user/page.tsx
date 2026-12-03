@@ -12,32 +12,11 @@ export default function FoldaxUserPage() {
 
   const sendUserNotificationEmail = async (to: string, name: string) => {
     try {
-      const subject = `Welcome to Foldax!`;
-      const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto;">
-        <div style="background: #0A8A80; padding: 30px; text-align: center; color: white;">
-          <h1 style="margin: 0; font-size: 32px;">Hi ${name},</h1>
-          <p style="margin: 10px 0 0; font-size: 18px; opacity: 0.9;">We're pleased to have you as a Foldax user! 🎉</p>
-        </div>
-        <div style="padding: 25px; background: #F5F6F7; margin: 20px; border-radius: 10px; text-align: center;">
-          <h3 style="color: #0B3F44; margin-bottom: 15px;">Thank you for registering.</h3>
-          <p style="color: #333;">If you have any questions, reply to this email or contact our support team.</p>
-        </div>
-        <div style="text-align: center; padding: 20px; color: #666; font-size: 12px; border-top: 1px solid #ddd;">
-          <p style="margin: 0;">Logicology - Learn To Play. Play To Learn</p>
-        </div>
-      </div>
-    `;
-
+      // Subject and body are built on the server.
       const response = await fetch("/api/send-user-notification-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to,
-          subject,
-          html,
-          cc: ["orders@logicology.in"],
-        }),
+        body: JSON.stringify({ to, name }),
       });
 
       const result = await response.json();

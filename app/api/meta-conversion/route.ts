@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 //meta-conversion/route.ts
 
 import { createHash } from "crypto";
@@ -15,6 +16,9 @@ function hash(str: string) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "meta-conversion-post", { limit: 120, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     const event = await req.json();
     // Required fields for Meta Conversion API
@@ -66,9 +70,7 @@ export async function POST(req: NextRequest) {
     const fbJson = await fbRes.json();
     return NextResponse.json(fbJson);
   } catch (err: any) {
-    return NextResponse.json(
-      { success: false, error: err?.message || "Unknown error" },
-      { status: 500 }
-    );
+    console.error("[api/meta-conversion]", err);
+    return NextResponse.json({ success: false, error: "Unknown error" }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { rateLimit } from "@/lib/security";
 import { MongoClient } from "mongodb";
 
 const MONGO_URI =
@@ -10,12 +11,15 @@ const MONGO_URI =
 const DB_NAME = process.env.MONGO_DB_NAME || "logicology";
 const COLLECTION = "orders";
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
+  const limited = rateLimit(req, "get-order", { limit: 30, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(req.url);
     const paymentId = searchParams.get("paymentId");
 
-    if (!paymentId) {
+    if (!paymentId || !/^pay_[A-Za-z0-9]+$/.test(paymentId)) {
       return NextResponse.json({ success: false, message: "Missing paymentId" }, { status: 400 });
     }
 
@@ -34,9 +38,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: true, order });
   } catch (err: any) {
     console.error("Error fetching order:", err);
-    return NextResponse.json(
-      { success: false, error: err?.message || "Unknown error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Unknown error" }, { status: 500 });
   }
 }

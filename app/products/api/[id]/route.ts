@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Product } from "@/lib/productModel";
@@ -20,11 +21,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     return NextResponse.json({ success: true, product }, { status: 200 });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Something went wrong" }, { status: 500 });
   }
 }
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+  const guard = await requireAdmin(req);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     await connectDB();
     const { id } = params;
@@ -104,7 +108,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     return NextResponse.json(
       {
         success: false,
-        error: error.message,
+        error: "Something went wrong",
         details: error.errors || "Validation or save error",
       },
       { status: 500 }

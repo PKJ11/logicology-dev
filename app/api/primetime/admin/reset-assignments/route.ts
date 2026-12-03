@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/primetime/admin/reset-assignments/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
@@ -6,6 +7,9 @@ import User from "@/app/models/User";
 import mongoose from "mongoose";
 
 export async function POST(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     await dbConnect();
 

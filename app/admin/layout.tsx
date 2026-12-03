@@ -99,7 +99,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <button
             onClick={() => {
               localStorage.removeItem("adminToken");
-              router.push("/admin/login");
+              localStorage.removeItem("adminUser");
+              fetch("/api/admin/logout", { method: "POST" }).finally(() =>
+                router.push("/admin/login")
+              );
             }}
             className={`flex w-full items-center space-x-3 rounded-lg px-4 py-3 text-gray-700 transition-colors hover:bg-red-50 hover:text-red-600 ${
               !isSidebarOpen && "lg:justify-center"

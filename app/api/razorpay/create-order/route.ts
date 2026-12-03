@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 
@@ -7,6 +8,12 @@ const razorpay = new Razorpay({
 });
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "razorpay-create-order-post", {
+    limit: 20,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const { amount, currency, tierId } = await req.json();
 
@@ -27,6 +34,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Error creating Razorpay order:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Something went wrong" }, { status: 500 });
   }
 }

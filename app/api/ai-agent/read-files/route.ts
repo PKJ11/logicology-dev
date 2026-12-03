@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 import * as fs from "fs";
 import * as path from "path";
@@ -7,6 +8,9 @@ import * as path from "path";
  * GET /api/ai-agent/read-files?dir=path/to/directory
  */
 export async function GET(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { searchParams } = new URL(request.url);
     const dirPath = searchParams.get("dir");
@@ -15,13 +19,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Directory path is required" }, { status: 400 });
     }
 
-    // Validate path - only allow reads from specific directories for security
-    const allowedPaths = ["D:\\Downloads\\ai project", "D:/Downloads/ai project"];
+    // Validate path - only allow reads from inside specific directories.
+    // path.resolve + relative() blocks "..", and look-alike paths that merely *contain* the folder name.
+    const allowedRoots = ["D:/Downloads/ai project"].map((p) => path.resolve(p));
 
-    const normalizedPath = path.normalize(dirPath);
-    const isAllowed = allowedPaths.some((allowed) =>
-      normalizedPath.toLowerCase().includes(path.normalize(allowed).toLowerCase())
-    );
+    const normalizedPath = path.resolve(dirPath);
+    const isAllowed = allowedRoots.some((root) => {
+      const rel = path.relative(root, normalizedPath);
+      return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+    });
 
     if (!isAllowed) {
       return NextResponse.json(

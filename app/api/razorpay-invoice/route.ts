@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 
@@ -6,6 +7,9 @@ const key_secret = process.env.RAZORPAY_KEY_SECRET || "t8NMj5PKyi0Af2b15uARbtLl"
 
 // Create invoice with details
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin(req);
+  if (guard instanceof NextResponse) return guard;
+
   const body = await req.json();
   const razorpay = new Razorpay({
     key_id: process.env.RAZORPAY_KEY_ID || key_id,
@@ -78,12 +82,16 @@ export async function POST(req: NextRequest) {
     const invoice = await razorpay.invoices.create(invoiceOptions);
     return NextResponse.json({ invoice });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[api/razorpay-invoice]", error);
+    return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }
 }
 
 // Issue an invoice (finalize and send to customer)
 export async function PUT(req: NextRequest) {
+  const guard = await requireAdmin(req);
+  if (guard instanceof NextResponse) return guard;
+
   const { invoice_id } = await req.json();
   const razorpay = new Razorpay({ key_id, key_secret });
   try {
@@ -93,6 +101,7 @@ export async function PUT(req: NextRequest) {
     const invoice = await razorpay.invoices.fetch(invoice_id);
     return NextResponse.json({ status: "paid", invoice });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[api/razorpay-invoice]", error);
+    return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }
 }

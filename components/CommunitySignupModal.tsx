@@ -105,6 +105,7 @@ export default function CommunitySignupModal({
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
   const recaptchaInitialized = useRef(false);
   const needsRecaptcha = useRef(false); // Track if reCAPTCHA is needed
+  const idTokenRef = useRef<string | null>(null); // Firebase ID token proving the OTP-verified phone
   const router = useRouter();
 
   // Check for existing session when modal opens
@@ -340,7 +341,8 @@ export default function CommunitySignupModal({
     try {
       setLoading(true);
       setErrorMessage(null);
-      await confirmationResult.confirm(otp);
+      const cred = await confirmationResult.confirm(otp);
+      idTokenRef.current = await cred.user.getIdToken();
       setOtpVerified(true);
       setErrorMessage(null);
 
@@ -389,6 +391,7 @@ export default function CommunitySignupModal({
           name,
           email,
           phone,
+          idToken: idTokenRef.current,
         }),
       });
 
@@ -404,11 +407,7 @@ export default function CommunitySignupModal({
         localStorage.setItem("userData", JSON.stringify(data.user));
         setUserData(data.user);
       } else {
-        // Fallback: create local user data
-        const userData = { id: data.userId || Date.now().toString(), name, email, phone };
-        localStorage.setItem("userData", JSON.stringify(userData));
-        localStorage.setItem("communityToken", data.token || "fallback-token");
-        setUserData(userData);
+        throw new Error("Registration failed");
       }
 
       setRegistrationSuccess(true);

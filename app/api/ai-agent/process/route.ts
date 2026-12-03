@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 const API_KEY = process.env.GEMINI_API_KEY;
@@ -9,6 +10,9 @@ console.log("Using Gemini API Key:", API_KEY ? "Provided" : "Not Provided");
  * POST /api/ai-agent/process
  */
 export async function POST(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { fileContents, question } = await request.json();
 

@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { createPendingOrder, PendingOrderInput } from "@/lib/orders/fulfillment";
@@ -8,6 +9,12 @@ import { createPendingOrder, PendingOrderInput } from "@/lib/orders/fulfillment"
  * browser never returns from Razorpay. See lib/orders/fulfillment.ts.
  */
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "checkout-create-order-post", {
+    limit: 20,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const { amount, currency, receipt, kind, record, email, whatsapp } = await req.json();
 
@@ -39,6 +46,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ order });
   } catch (error: any) {
     console.error("Checkout create-order error:", error);
-    return NextResponse.json({ error: error?.message || "Unknown error" }, { status: 500 });
+    return NextResponse.json({ error: "Unknown error" }, { status: 500 });
   }
 }

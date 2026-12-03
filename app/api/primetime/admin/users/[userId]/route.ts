@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/primetime/admin/users/[userId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
@@ -6,6 +7,9 @@ import BoardAllocation from "@/app/models/BoardAllocation";
 import mongoose from "mongoose";
 
 export async function DELETE(request: NextRequest, context: { params: { userId: string } }) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     await dbConnect();
 

@@ -1,5 +1,5 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { connectToDatabase } from "../../lib/db/models";
 
 // Default tier data
@@ -69,15 +69,13 @@ const DEFAULT_TIERS = [
   },
 ];
 
-// Default admin user
-const DEFAULT_ADMIN = {
-  email: "admin@mathology.com",
-  password: "admin123",
-  name: "Admin User",
-  role: "super_admin",
-};
+// No default admin is created here any more (it used a well-known password).
+// Create admins with POST /api/admin/create-admin while logged in as a super_admin.
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin(req, { superAdmin: true });
+  if (guard instanceof NextResponse) return guard;
+
   console.log("🚀 Starting database setup...");
 
   try {
@@ -160,42 +158,10 @@ export async function POST(req: NextRequest) {
     try {
       const adminCollection = db.collection("admin_users");
 
-      // Check if admin already exists
-      const existingAdmin = await adminCollection.findOne({ email: DEFAULT_ADMIN.email });
-
-      if (existingAdmin) {
-        console.log(`   ⏺️ Admin user already exists: ${existingAdmin.email}`);
-        results.admin = {
-          status: "success",
-          message: "Admin user already exists",
-          email: existingAdmin.email,
-          name: existingAdmin.name,
-        };
-      } else {
-        // Hash password
-        const hashedPassword = await bcrypt.hash(DEFAULT_ADMIN.password, 10);
-
-        // Create admin user
-        const newAdmin = {
-          email: DEFAULT_ADMIN.email,
-          password: hashedPassword,
-          name: DEFAULT_ADMIN.name,
-          role: DEFAULT_ADMIN.role,
-          createdAt: new Date(),
-        };
-
-        const result = await adminCollection.insertOne(newAdmin);
-
-        console.log(`   ✅ Created admin user: ${DEFAULT_ADMIN.email}`);
-        results.admin = {
-          status: "success",
-          message: "Admin user created successfully",
-          email: DEFAULT_ADMIN.email,
-          password: DEFAULT_ADMIN.password, // Only shown in setup response
-          name: DEFAULT_ADMIN.name,
-          id: result.insertedId,
-        };
-      }
+      results.admin = {
+        status: "skipped",
+        message: "Default admin creation disabled. Use /api/admin/create-admin.",
+      };
 
       // Create admin indexes
       await adminCollection.createIndex({ email: 1 }, { unique: true });
@@ -292,6 +258,9 @@ export async function POST(req: NextRequest) {
 
 // Optional: GET endpoint to check setup status
 export async function GET(req: NextRequest) {
+  const guard = await requireAdmin(req);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { db } = await connectToDatabase();
 

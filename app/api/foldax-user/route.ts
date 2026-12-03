@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/security";
 import { NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 
@@ -7,6 +8,9 @@ const DB_NAME = "logicology";
 const COLLECTION = "foldax user";
 
 export async function POST(req: Request) {
+  const limited = rateLimit(req, "foldax-user-post", { limit: 10, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     const { name, email, phone } = await req.json();
     if (!name || !email || !phone) {
@@ -20,6 +24,7 @@ export async function POST(req: Request) {
     await client.close();
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error("[api/foldax-user]", error);
+    return NextResponse.json({ success: false, error: "Something went wrong" }, { status: 500 });
   }
 }

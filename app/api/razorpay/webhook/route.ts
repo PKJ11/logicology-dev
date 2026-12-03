@@ -47,6 +47,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: result.status });
   } catch (error: any) {
     console.error("Razorpay webhook error:", error);
-    return NextResponse.json({ error: error?.message || "Unknown error" }, { status: 500 });
+    return NextResponse.json({ error: "Unknown error" }, { status: 500 });
   }
 }

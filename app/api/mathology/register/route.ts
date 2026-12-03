@@ -1,3 +1,5 @@
+import { rateLimit } from "@/lib/security";
+import { requireAdmin } from "@/app/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 
@@ -9,6 +11,9 @@ const DB_NAME = "mathology-2026";
 const COLLECTION = "registrations";
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, "mathology-register-post", { limit: 10, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     const { name, className, school, branch, parentName, mobile, email, area } = await req.json();
 
@@ -55,14 +60,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, registrationId: result.insertedId.toString() });
   } catch (err: any) {
     console.error("[register] POST error:", err);
-    return NextResponse.json(
-      { success: false, error: err?.message ?? "Server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
   }
 }
 
 export async function GET(req: NextRequest) {
+  const guard = await requireAdmin(req);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
@@ -107,14 +112,14 @@ export async function GET(req: NextRequest) {
     });
   } catch (err: any) {
     console.error("[register] GET error:", err);
-    return NextResponse.json(
-      { success: false, error: err?.message ?? "Server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
   }
 }
 
 export async function PATCH(req: NextRequest) {
+  const guard = await requireAdmin(req);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { id, status } = await req.json();
     const VALID_STATUSES = ["demo-registered", "contacted", "enrolled", "dropped"];
@@ -148,9 +153,6 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: true, updated: result.modifiedCount > 0 });
   } catch (err: any) {
     console.error("[register] PATCH error:", err);
-    return NextResponse.json(
-      { success: false, error: err?.message ?? "Server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { fulfillOrder } from "@/lib/orders/fulfillment";
+import { safeEqual } from "@/lib/security";
 
 /** Called by the Razorpay checkout handler in the browser after a successful payment. */
 export async function POST(req: NextRequest) {
@@ -8,7 +9,10 @@ export async function POST(req: NextRequest) {
     const { orderId, paymentId, signature } = await req.json();
 
     if (!orderId || !paymentId || !signature) {
-      return NextResponse.json({ success: false, error: "Missing payment details" }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: "Missing payment details" },
+        { status: 400 }
+      );
     }
 
     const expectedSignature = crypto
@@ -16,8 +20,11 @@ export async function POST(req: NextRequest) {
       .update(`${orderId}|${paymentId}`)
       .digest("hex");
 
-    if (expectedSignature !== signature) {
-      return NextResponse.json({ success: false, error: "Invalid payment signature" }, { status: 400 });
+    if (!safeEqual(expectedSignature, signature)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid payment signature" },
+        { status: 400 }
+      );
     }
 
     const result = await fulfillOrder(orderId, paymentId);
@@ -33,6 +40,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Checkout confirm error:", error);
-    return NextResponse.json({ success: false, error: error?.message || "Unknown error" }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Unknown error" }, { status: 500 });
   }
 }

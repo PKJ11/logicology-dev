@@ -24,9 +24,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("User slot error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to fetch user slot" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch user slot" }, { status: 500 });
   }
 }

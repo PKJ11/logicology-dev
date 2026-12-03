@@ -45,19 +45,36 @@ export default function PaymentPage() {
     }
   };
 
-  const initiatePayment = () => {
+  const initiatePayment = async () => {
     if (!window.Razorpay || !userDetails) return;
 
     setProcessing(true);
 
+    // The server creates the order with the fixed fee; the payment is then verified against it.
+    let order: { id: string; amount: number; currency: string };
+    try {
+      const orderRes = await fetch("/api/primetime/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      const orderData = await orderRes.json();
+      if (!orderData.success) throw new Error(orderData.error || "Could not create order");
+      order = orderData.order;
+    } catch (error: any) {
+      alert(error?.message || "Could not start payment. Please try again.");
+      setProcessing(false);
+      return;
+    }
+
     const options = {
       key: RAZORPAY_KEY_ID,
-      amount: 11800, // ₹118 in paise
-      currency: "INR",
+      amount: order.amount,
+      currency: order.currency,
       name: "Logicology - PrimeTime Competition",
       description: "Registration Fee",
       image: "https://www.logicology.in/logo.png",
-      order_id: undefined, // Razorpay will generate order automatically
+      order_id: order.id,
       handler: async (response: any) => {
         // Send verification to your API
         const verifyRes = await fetch("/api/primetime/verify-payment", {
@@ -68,7 +85,6 @@ export default function PaymentPage() {
             razorpay_order_id: response.razorpay_order_id,
             razorpay_signature: response.razorpay_signature,
             userId,
-            amount: 11800,
           }),
         });
 

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/analytics/send-whatsapp/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { sendWhatsAppTemplate } from "@/lib/notifications/whatsapp-service";
@@ -6,6 +7,9 @@ import { sendWhatsAppTemplate } from "@/lib/notifications/whatsapp-service";
 const WHATSAPP_NUMBER = "7756916144";
 
 export async function POST(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { phoneNumber = WHATSAPP_NUMBER, analyticsData, dateRange } = await request.json();
 

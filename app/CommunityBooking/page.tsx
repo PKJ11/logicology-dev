@@ -195,13 +195,14 @@ function LoginPanel({ onLogin }: { onLogin: (u: UserDoc) => void }) {
     setLoading(true);
     try {
       // 1. Verify OTP with Firebase
-      await confirmRef.current!.confirm(otp);
+      const cred = await confirmRef.current!.confirm(otp);
+      const idToken = await cred.user.getIdToken();
       const fullPhone = `+91${phone}`;
 
-      // 2. POST /auth — upserts user in MongoDB AND sets the 90-day JWT cookie
+      // 2. POST /auth — server verifies the Firebase ID token, upserts user AND sets the 90-day JWT cookie
       const { user: userData } = await apiFetch("/auth", {
         method: "POST",
-        body: JSON.stringify({ phone: fullPhone }),
+        body: JSON.stringify({ phone: fullPhone, idToken }),
       });
 
       onLogin(userData);

@@ -1,5 +1,7 @@
+import { rateLimit } from "@/lib/security";
+import { requireAdmin, verifyAdmin } from "@/app/lib/admin-auth";
 // app/api/guest-user/route.ts
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 import mongoose from "mongoose";
 
 const MONGODB_URI =
@@ -60,6 +62,9 @@ export async function GET(request: Request) {
 
     // If userId is provided, get specific user
     if (userId) {
+      if (!mongoose.Types.ObjectId.isValid(userId)) {
+        return NextResponse.json({ success: false, error: "User not found" }, { status: 404 });
+      }
       const user = await User.findById(userId).lean();
       if (!user) {
         return NextResponse.json({ success: false, error: "User not found" }, { status: 404 });
@@ -68,6 +73,11 @@ export async function GET(request: Request) {
         success: true,
         data: user,
       });
+    }
+
+    // Looking up by name or listing every user is admin-only.
+    if (!(await verifyAdmin(request as NextRequest))) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
     // If name is provided, find user by name
@@ -97,6 +107,9 @@ export async function GET(request: Request) {
 
 // POST create new user (for guests or named users)
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "guest-user-post", { limit: 30, windowMs: 15 * 60_000 });
+  if (limited) return limited;
+
   try {
     await connectDB();
     const body = await request.json();
@@ -194,6 +207,9 @@ export async function PUT(request: Request) {
 
 // DELETE user (optional - for cleanup if needed)
 export async function DELETE(request: Request) {
+  const guard = await requireAdmin(request as NextRequest);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     await connectDB();
 

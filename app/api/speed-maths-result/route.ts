@@ -1,3 +1,5 @@
+import { rateLimit } from "@/lib/security";
+import { requireAdmin } from "@/app/lib/admin-auth";
 // app/api/speed-maths-result/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
@@ -20,6 +22,12 @@ async function getClient() {
 
 // CHANGE 4: Updated DB structure — questionDetails stores full Q&A breakdown
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, "speed-maths-result-post", {
+    limit: 60,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     const {
@@ -91,8 +99,8 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const username = searchParams.get("username");
-    const limit = parseInt(searchParams.get("limit") || "10");
-    const skip = parseInt(searchParams.get("skip") || "0");
+    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "10") || 10, 1), 100);
+    const skip = Math.max(parseInt(searchParams.get("skip") || "0") || 0, 0);
 
     if (!username) {
       return NextResponse.json({ success: false, error: "Username is required" }, { status: 400 });
@@ -128,6 +136,9 @@ export async function GET(request: NextRequest) {
 
 // DELETE endpoint to cleanup (optional)
 export async function DELETE(request: NextRequest) {
+  const guard = await requireAdmin(request);
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const resultId = searchParams.get("id");

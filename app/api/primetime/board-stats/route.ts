@@ -31,9 +31,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Board stats error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to fetch board stats" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch board stats" }, { status: 500 });
   }
 }

@@ -1,27 +1,45 @@
 import { NextResponse } from "next/server";
+import { sendEmail } from "@/lib/notifications/email";
+import { escapeHtml, rateLimit } from "@/lib/security";
+
+const ALLOWED_ORIGINS = [
+  "https://stellardesignmfg.com",
+  "https://www.stellardesignmfg.com",
+  "https://steller-med.netlify.app",
+  "http://localhost:5173",
+  "http://localhost:8080",
+  "http://localhost:3000",
+];
 
 export async function POST(req: Request) {
   try {
     // Allow CORS from your React site
     const origin = req.headers.get("origin") || "";
-    const allowedOrigins = [
-      "https://stellardesignmfg.com",
-      "https://www.stellardesignmfg.com",
-      "https://steller-med.netlify.app", // ← no trailing slash
-      "http://localhost:5173",
-      "http://localhost:8080",
-      "http://localhost:3000",
-    ];
-    const isAllowed = allowedOrigins.includes(origin);
+    const isAllowed = ALLOWED_ORIGINS.includes(origin);
 
-    const { name, email, company, subject, message } = await req.json();
+    // Contact form: 5 submissions per IP per hour.
+    const limited = rateLimit(req, "sdm-contact", { limit: 5, windowMs: 60 * 60_000 });
+    if (limited) return limited;
 
-    if (!name || !email || !message) {
+    const body = await req.json();
+    const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const rawName = str(body.name, 100);
+    const rawEmail = str(body.email, 200);
+    const rawSubject = str(body.subject, 200);
+
+    if (!rawName || !rawEmail || !str(body.message, 5000)) {
       return NextResponse.json(
         { success: false, error: "Missing required fields" },
         { status: 400, headers: corsHeaders(isAllowed ? origin : "") }
       );
     }
+
+    // Escape everything the visitor typed before it goes into the HTML email.
+    const name = escapeHtml(rawName);
+    const email = escapeHtml(rawEmail);
+    const company = escapeHtml(str(body.company, 200));
+    const subject = escapeHtml(rawSubject);
+    const message = escapeHtml(str(body.message, 5000));
 
     const emailHtml = `
       <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto;">
@@ -52,21 +70,15 @@ export async function POST(req: Request) {
       </div>
     `;
 
-    // Reuse your existing /api/send-invoice endpoint
-    const emailRes = await fetch("/api/send-invoice", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      await sendEmail({
         to: ["pratikkumarjha2002@gmail.com"],
         cc: ["kartikgvyas@outlook.com"],
-        subject: `[SDM Enquiry] ${subject || "New Message"} — ${name}`,
+        subject: `[SDM Enquiry] ${rawSubject.replace(/[\r\n]/g, " ") || "New Message"} — ${rawName.replace(/[\r\n]/g, " ")}`,
         html: emailHtml,
-      }),
-    });
-
-    const emailResult = await emailRes.json();
-
-    if (!emailResult.success) {
+      });
+    } catch (mailError) {
+      console.error("SDM contact email error:", mailError);
       return NextResponse.json(
         { success: false, error: "Failed to send email" },
         { status: 500, headers: corsHeaders(isAllowed ? origin : "") }
@@ -75,7 +87,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true }, { headers: corsHeaders(isAllowed ? origin : "") });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error("SDM contact error:", error);
+    return NextResponse.json({ success: false, error: "Something went wrong" }, { status: 500 });
   }
 }
 
@@ -84,7 +97,7 @@ export async function OPTIONS(req: Request) {
   const origin = req.headers.get("origin") || "";
   return new NextResponse(null, {
     status: 204,
-    headers: corsHeaders(origin),
+    headers: corsHeaders(ALLOWED_ORIGINS.includes(origin) ? origin : ""),
   });
 }
 
