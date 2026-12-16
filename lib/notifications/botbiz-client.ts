@@ -1,33 +1,49 @@
 /**
- * Low-level Botbiz WhatsApp API client. Server-only — holds the API token.
- * Never import this from a "use client" component; go through whatsapp-client.ts instead.
+ * Low-level Botbiz WhatsApp API client (new dashboard, app.botbiz.io Workspace API).
+ * Server-only — holds the API key. Never import this from a "use client" component;
+ * go through whatsapp-client.ts instead.
+ *
+ * Docs: app.botbiz.io → account menu → Developer → API Reference → /whatsapp/templates/send
  */
 
-const BOTBIZ_SEND_TEMPLATE_URL = "https://dash.botbiz.io/api/v1/whatsapp/send/template";
+const BOTBIZ_SEND_TEMPLATE_URL = "https://app.botbiz.io/api/workspace/v1/whatsapp/templates/send";
 
 interface BotbizSendParams {
+  /** Template NAME as synced in the new dashboard (e.g. "purchase"), not the old numeric ID. */
   templateId: string;
   /** Full number with country code, e.g. 917756916144 */
   phoneNumber: string;
-  /** Ordered map of variable name -> value; position determines the templateVariable-<name>-N index. */
+  /** Ordered map of variable name -> value; position N fills {{N}} in the template body. */
   variables: Record<string, string>;
 }
 
 interface BotbizConfig {
-  apiToken: string;
-  phoneNumberId: string;
+  apiKey: string;
+  channelId?: string;
 }
 
 function getBotbizConfig(): BotbizConfig {
-  const apiToken =
-    process.env.BOTBIZ_API_TOKEN || "22772|IKy6S1FQBF6RJewFjiAqkzSMV5dElqPYas0M53Xa244e9a7e";
-  const phoneNumberId = process.env.BOTBIZ_PHONE_NUMBER_ID || "1109076355631500";
+  const apiKey = process.env.BOTBIZ_API_KEY;
+  const channelId = process.env.BOTBIZ_CHANNEL_ID || undefined;
 
-  if (!apiToken || !phoneNumberId) {
-    throw new Error("Botbiz is not configured: set BOTBIZ_API_TOKEN and BOTBIZ_PHONE_NUMBER_ID");
+  if (!apiKey) {
+    throw new Error("Botbiz is not configured: set BOTBIZ_API_KEY (app.botbiz.io → Developer → API Keys)");
   }
 
-  return { apiToken, phoneNumberId };
+  return { apiKey, channelId };
+}
+
+/**
+ * The API takes body variables as one comma-separated string, so a comma inside a value
+ * (addresses, item lists) would shift every later {{N}}. Swap commas for a look-alike
+ * character and strip newlines/tabs, which WhatsApp rejects in template parameters.
+ */
+function cleanVariable(value: string): string {
+  return String(value ?? "")
+    .replace(/,/g, "‚")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/ {4,}/g, "   ")
+    .trim();
 }
 
 export async function sendBotbizTemplateMessage({
@@ -35,20 +51,17 @@ export async function sendBotbizTemplateMessage({
   phoneNumber,
   variables,
 }: BotbizSendParams): Promise<{ success: boolean; messageId: string | null; error?: string }> {
-  const { apiToken, phoneNumberId } = getBotbizConfig();
+  const { apiKey, channelId } = getBotbizConfig();
 
-  const params = new URLSearchParams({
-    apiToken,
-    phone_number_id: phoneNumberId,
-    template_id: templateId,
-    phone_number: phoneNumber,
-  });
+  const values = Object.values(variables).map(cleanVariable);
+  const payload: Record<string, string> = {
+    to: phoneNumber,
+    templateName: templateId,
+  };
+  if (values.length > 0) payload.variables = values.join(",");
+  if (channelId) payload.channelId = channelId;
 
-  Object.entries(variables).forEach(([name, value], index) => {
-    params.set(`templateVariable-${name}-${index + 1}`, value);
-  });
-
-  const body = params.toString();
+  const body = JSON.stringify(payload);
   let lastError = "";
 
   // One retry, only when Botbiz could not have accepted the message: a network error/timeout or a 5xx/429.
@@ -57,7 +70,7 @@ export async function sendBotbizTemplateMessage({
     try {
       res = await fetch(BOTBIZ_SEND_TEMPLATE_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
         body,
         signal: AbortSignal.timeout(15_000),
       });
@@ -66,7 +79,7 @@ export async function sendBotbizTemplateMessage({
       continue;
     }
 
-    // Read as text first: Botbiz sometimes answers with an empty or non-JSON body, which used to be logged as "{}".
+    // Read as text first: an empty or non-JSON body should not be logged as "{}".
     const raw = await res.text().catch(() => "");
     let result: any = {};
     try {
@@ -75,8 +88,8 @@ export async function sendBotbizTemplateMessage({
       result = {};
     }
 
-    const messageId = result.id || result.message_id || result.data?.message_id || null;
-    const success = res.ok && (result.success || result.status === "success" || !!messageId);
+    const messageId = result.data?.messages?.[0]?.id || result.data?.message_id || result.id || null;
+    const success = res.ok && (result.success === true || !!messageId);
     if (success) return { success: true, messageId };
 
     lastError = `HTTP ${res.status}: ${(raw || "(empty response)").slice(0, 300)}`;
